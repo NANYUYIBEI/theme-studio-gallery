@@ -383,16 +383,41 @@
       display: flex;
       gap: 3px;
     }
-    .cloud-report-btn {
-      border: none;
-      border-radius: 5px;
-      background: rgba(20, 18, 24, 0.78);
-      color: var(--muted);
-      font-size: 9.5px;
-      padding: 2px 5px;
-      cursor: pointer;
+    .owned-badge {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(20, 18, 24, 0.72);
+      color: var(--ok);
+      border: 1px solid rgba(120, 200, 160, 0.35);
     }
-    .cloud-report-btn:hover { color: var(--err); }
+    .mini-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .mini-modal.open { display: flex; }
+    .mini-modal-box {
+      width: 100%;
+      max-width: 340px;
+      background: #1a1822;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    .mini-modal-title { font-size: 13px; font-weight: 650; margin-bottom: 10px; }
+    .mini-modal-actions { display: flex; gap: 7px; justify-content: flex-end; margin-top: 10px; }
+    .mini-modal-actions .pill-btn { padding: 5px 12px; font-size: 11.5px; }
     .agree-row {
       display: flex;
       align-items: flex-start;
@@ -408,7 +433,7 @@
 </head>
 <body>
   <div class="header">
-    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.2.0</button></div>
+    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.2.1</button></div>
     <div class="header-actions">
       <button id="updateBtn" class="pill-btn active" style="display:none;" title="一键在线更新插件（保留你的自定义主题与收藏）">⬆️ 更新</button>
       <button id="focusBtn" class="pill-btn" title="专注模式：一键压淡壁纸，写代码更清晰">🎯 专注</button>
@@ -570,16 +595,29 @@
   <div class="tab-panel" id="tab-cloud">
     <div class="card">
       <div class="card-title">
-        <span>社区图库源（Cloudflare Workers + R2）</span>
-        <button id="cloudRefreshBtn" class="pill-btn">↻ 刷新</button>
+        <span>社区图库（点击安装 · 拖动排序 · 右键举报）</span>
+        <div style="display:flex;gap:4px;">
+          <button id="toggleCloudCfgBtn" class="pill-btn" title="配置图库源网址">⚙️ 源</button>
+          <button id="cloudRefreshBtn" class="pill-btn">↻ 刷新</button>
+        </div>
+      </div>
+      <div id="cloudCfgRow" class="toolbar" style="display:none;">
+        <input id="cloudUrlInput" type="text" placeholder="社区图库网址，如 https://theme-studio-cloud.pages.dev" />
+        <button id="saveCloudUrlBtn" class="pill-btn">保存</button>
       </div>
       <div class="toolbar">
-        <input id="cloudUrlInput" type="text" placeholder="填入部署好的 Workers 网址，如 https://xxx.workers.dev" />
-        <button id="saveCloudUrlBtn" class="pill-btn">连接</button>
+        <input id="cloudSearchInput" type="text" placeholder="搜索社区主题 / 作者…" />
+      </div>
+      <div class="cat-pills" id="cloudCatPills">
+        <button class="cat-pill active" data-cat="全部">全部</button>
+        <button class="cat-pill" data-cat="二次元">二次元</button>
+        <button class="cat-pill" data-cat="风景">风景</button>
+        <button class="cat-pill" data-cat="宠物">宠物</button>
+        <button class="cat-pill" data-cat="赛博朋克">赛博朋克</button>
       </div>
       <div id="cloudGrid" class="wall-grid"></div>
       <div id="cloudEmpty" style="text-align:center;color:var(--muted);font-size:11px;padding:16px 6px;">
-        填入你部署好的 Cloudflare Workers 地址即可加载在线社区图库，点击卡片一键下载应用。
+        正在连接社区图库…
       </div>
     </div>
 
@@ -706,6 +744,56 @@
     <button class="ctx-item" data-action="fav" id="ctxFavBtn">⭐ 收藏主题</button>
     <button class="ctx-item" data-action="rename">✏️ 重命名</button>
     <button class="ctx-item danger" data-action="del">🗑️ 删除主题</button>
+  </div>
+
+  <!-- CLOUD CONTEXT MENU -->
+  <div id="cloudCtxMenu" class="ctx-menu">
+    <button class="ctx-item" data-cact="install">⬇️ 下载并立即应用</button>
+    <button class="ctx-item" data-cact="copy-url">🔗 复制壁纸链接</button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item danger" data-cact="report">⚠️ 举报 / 申请下架</button>
+  </div>
+
+  <!-- IN-PAGE REPORT MODAL (works in sandboxed iframes without window.prompt) -->
+  <div id="reportModal" class="mini-modal">
+    <div class="mini-modal-box">
+      <div class="mini-modal-title" id="reportModalTitle">⚠️ 举报 / 申请下架</div>
+      <div class="field">
+        <label>举报原因</label>
+        <select id="reportReason">
+          <option value="版权侵权">版权侵权（请作者联系下架）</option>
+          <option value="违规/不适内容">违规 / 不适内容</option>
+          <option value="低质/重复上传">低质 / 重复上传</option>
+          <option value="其他原因">其他原因</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>您的联系邮箱（选填，用于反馈结果）</label>
+        <input id="reportContact" type="text" placeholder="name@example.com" />
+      </div>
+      <div class="field">
+        <label>补充说明（选填）</label>
+        <input id="reportDetail" type="text" placeholder="可附原作链接或说明…" />
+      </div>
+      <div class="mini-modal-actions">
+        <button id="reportCancelBtn" class="pill-btn">取消</button>
+        <button id="reportSubmitBtn" class="pill-btn active">提交举报</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-PAGE RENAME MODAL -->
+  <div id="renameModal" class="mini-modal">
+    <div class="mini-modal-box">
+      <div class="mini-modal-title">✏️ 重命名主题</div>
+      <div class="field">
+        <input id="renameInput" type="text" placeholder="输入新的主题名称" />
+      </div>
+      <div class="mini-modal-actions">
+        <button id="renameCancelBtn" class="pill-btn">取消</button>
+        <button id="renameSubmitBtn" class="pill-btn active">保存</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1086,14 +1174,7 @@
           const data = await res.json();
           if (data.ok) { catalog = data; renderGrid(); setStatus(isFavItem(ctxItem) ? '已收藏 ★' : '已取消收藏', 'saved'); }
         } else if (act === 'rename') {
-          const next = prompt('输入新名称：', ctxItem.label);
-          if (!next || !next.trim()) return;
-          const res = await fetch('/api/rename', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: itemToken(ctxItem), label: next.trim() }),
-          });
-          const data = await res.json();
-          if (data.ok) { catalog = data; renderGrid(); setStatus('已重命名 ✓', 'saved'); }
+          openRenameModal(ctxItem);
         } else if (act === 'del') deleteItem(ctxItem);
       });
     });
@@ -1338,13 +1419,45 @@
       onboardBanner.style.display = 'none';
     });
 
-    // Cloud Community Gallery logic
+    // In-page Rename Modal
+    const renameModal = document.getElementById('renameModal');
+    const renameInput = document.getElementById('renameInput');
+    let renameTarget = null;
+    function openRenameModal(item) {
+      renameTarget = item;
+      renameInput.value = item.label || '';
+      renameModal.classList.add('open');
+      setTimeout(() => renameInput.focus(), 30);
+    }
+    document.getElementById('renameCancelBtn').addEventListener('click', () => renameModal.classList.remove('open'));
+    document.getElementById('renameSubmitBtn').addEventListener('click', async () => {
+      const next = renameInput.value.trim();
+      if (!renameTarget || !next) return;
+      renameModal.classList.remove('open');
+      const res = await fetch('/api/rename', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: itemToken(renameTarget), label: next }),
+      });
+      const data = await res.json();
+      if (data.ok) { catalog = data; renderGrid(); setStatus('已重命名 ✓', 'saved'); }
+    });
+
+    // Cloud Community Gallery logic (searchable, filterable, draggable, right-click menu + in-page report modal)
+    const cloudCfgRow = document.getElementById('cloudCfgRow');
+    const toggleCloudCfgBtn = document.getElementById('toggleCloudCfgBtn');
     const cloudUrlInput = document.getElementById('cloudUrlInput');
     const saveCloudUrlBtn = document.getElementById('saveCloudUrlBtn');
     const cloudRefreshBtn = document.getElementById('cloudRefreshBtn');
+    const cloudSearchInput = document.getElementById('cloudSearchInput');
     const cloudGrid = document.getElementById('cloudGrid');
     const cloudEmpty = document.getElementById('cloudEmpty');
     const cloudDisclaimer = document.getElementById('cloudDisclaimer');
+    const cloudCtxMenu = document.getElementById('cloudCtxMenu');
+    const reportModal = document.getElementById('reportModal');
+    const reportModalTitle = document.getElementById('reportModalTitle');
+    const reportReason = document.getElementById('reportReason');
+    const reportContact = document.getElementById('reportContact');
+    const reportDetail = document.getElementById('reportDetail');
     const cloudFileInput = document.getElementById('cloudFileInput');
     const cloudLabel = document.getElementById('cloudLabel');
     const cloudAuthor = document.getElementById('cloudAuthor');
@@ -1352,8 +1465,19 @@
     const cloudMode = document.getElementById('cloudMode');
     const cloudAgree = document.getElementById('cloudAgree');
     const cloudUploadBtn = document.getElementById('cloudUploadBtn');
+
+    let cloudItems = [];
+    let cloudActiveCat = '全部';
+    let cloudSearchQuery = '';
+    let cloudCtxItem = null;
+    let cloudDragId = null;
+    let reportTarget = null;
     let cloudUploadDataUrl = '';
     let cloudUploadFileName = '';
+
+    toggleCloudCfgBtn.addEventListener('click', () => {
+      cloudCfgRow.style.display = cloudCfgRow.style.display === 'none' ? 'flex' : 'none';
+    });
 
     cloudFileInput.addEventListener('change', (e) => {
       const f = e.target.files[0];
@@ -1364,11 +1488,178 @@
       r.readAsDataURL(f);
     });
 
+    function getCloudOrder() {
+      try { return JSON.parse(localStorage.getItem('theme_studio_cloud_order') || '[]'); } catch { return []; }
+    }
+    function setCloudOrder(ids) {
+      try { localStorage.setItem('theme_studio_cloud_order', JSON.stringify(ids)); } catch {}
+    }
+
+    async function installCloudItem(item) {
+      const base = (catalog.state?.cloudUrl || cloudUrlInput.value || '').trim().replace(/\/+$/, '');
+      setStatus(`正在下载并应用「${item.label}」…`);
+      try {
+        const r = await fetch('/api/cloud-install', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || '安装失败');
+        if (base) fetch(`${base}/api/download/${encodeURIComponent(item.id)}`, { method: 'POST' }).catch(() => {});
+        catalog = d;
+        renderAll();
+        document.querySelector('[data-tab="gallery"]').click();
+        setStatus(`已下载并应用「${item.label}」✓`, 'saved');
+      } catch (err) {
+        setStatus(err.message || '下载失败', 'err');
+      }
+    }
+
+    function openReportModal(item) {
+      reportTarget = item;
+      reportModalTitle.textContent = `⚠️ 举报 / 申请下架「${item.label}」`;
+      reportDetail.value = '';
+      reportModal.classList.add('open');
+    }
+
+    document.getElementById('reportCancelBtn').addEventListener('click', () => reportModal.classList.remove('open'));
+    document.getElementById('reportSubmitBtn').addEventListener('click', async () => {
+      if (!reportTarget) return;
+      const base = (catalog.state?.cloudUrl || cloudUrlInput.value || '').trim().replace(/\/+$/, '');
+      reportModal.classList.remove('open');
+      setStatus('正在提交举报…');
+      try {
+        const r = await fetch(base + '/api/report', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            themeId: reportTarget.id,
+            reason: reportReason.value,
+            contact: reportContact.value.trim(),
+            detail: reportDetail.value.trim(),
+          }),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || '提交失败');
+        setStatus(d.message || '已收到举报申请 ✓', 'saved');
+      } catch (e) {
+        setStatus(e.message || '提交失败，请检查网络', 'err');
+      }
+    });
+
+    function renderCloudGrid() {
+      cloudGrid.innerHTML = '';
+      const order = getCloudOrder();
+      const orderIdx = new Map(order.map((id, i) => [id, i]));
+      const sorted = [...cloudItems].sort((a, b) => {
+        const ia = orderIdx.has(a.id) ? orderIdx.get(a.id) : 999999;
+        const ib = orderIdx.has(b.id) ? orderIdx.get(b.id) : 999999;
+        return ia - ib;
+      });
+      const q = cloudSearchQuery.trim().toLowerCase();
+      const filtered = sorted.filter(item => {
+        if (cloudActiveCat !== '全部' && item.category !== cloudActiveCat) return false;
+        if (q && !item.label.toLowerCase().includes(q) && !(item.author || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        cloudEmpty.textContent = cloudItems.length ? '该分类/关键词暂无匹配主题' : '社区图库暂时为空，欢迎投出第一份作品！';
+        cloudEmpty.style.display = 'block';
+        return;
+      }
+      cloudEmpty.style.display = 'none';
+
+      const ownedLabels = new Set((catalog.items || []).map(x => x.label));
+      for (const item of filtered) {
+        const owned = ownedLabels.has(item.label);
+        const card = document.createElement('div');
+        card.className = 'wall-card';
+        card.style.background = item.background || '#16151B';
+        card.draggable = true;
+        card.innerHTML = `
+          <img src="${item.imageUrl}" alt="${item.label}" loading="lazy" draggable="false" />
+          ${owned ? '<span class="owned-badge">已拥有</span>' : ''}
+          <div class="wall-meta">
+            <span>${item.label}</span>
+            <span class="wall-tag">${item.author || '匿名'}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => installCloudItem(item));
+        card.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          cloudCtxItem = item;
+          ctxMenu.style.display = 'none';
+          cloudCtxMenu.style.display = 'block';
+          const x = Math.min(e.clientX, window.innerWidth - (cloudCtxMenu.offsetWidth || 180) - 8);
+          const y = Math.min(e.clientY, window.innerHeight - (cloudCtxMenu.offsetHeight || 130) - 8);
+          cloudCtxMenu.style.left = Math.max(6, x) + 'px';
+          cloudCtxMenu.style.top = Math.max(6, y) + 'px';
+        });
+        card.addEventListener('dragstart', (e) => {
+          cloudDragId = item.id;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          cloudDragId = null;
+          card.classList.remove('dragging');
+          cloudGrid.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          if (!cloudDragId || cloudDragId === item.id) return;
+          e.preventDefault();
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (!cloudDragId || cloudDragId === item.id) return;
+          const ids = sorted.map(x => x.id);
+          const from = ids.indexOf(cloudDragId);
+          const to = ids.indexOf(item.id);
+          if (from === -1 || to === -1) return;
+          ids.splice(from, 1);
+          ids.splice(to, 0, cloudDragId);
+          setCloudOrder(ids);
+          renderCloudGrid();
+          setStatus('社区排序已保存 ✓', 'saved');
+        });
+        cloudGrid.appendChild(card);
+      }
+    }
+
+    document.addEventListener('click', () => { cloudCtxMenu.style.display = 'none'; });
+    cloudCtxMenu.querySelectorAll('.ctx-item').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        cloudCtxMenu.style.display = 'none';
+        if (!cloudCtxItem) return;
+        const act = btn.dataset.cact;
+        if (act === 'install') installCloudItem(cloudCtxItem);
+        else if (act === 'copy-url') {
+          try { await navigator.clipboard.writeText(cloudCtxItem.imageUrl); setStatus('已复制壁纸链接 ✓', 'saved'); } catch {}
+        } else if (act === 'report') openReportModal(cloudCtxItem);
+      });
+    });
+
+    document.querySelectorAll('#cloudCatPills .cat-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#cloudCatPills .cat-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        cloudActiveCat = btn.dataset.cat;
+        renderCloudGrid();
+      });
+    });
+    cloudSearchInput.addEventListener('input', () => { cloudSearchQuery = cloudSearchInput.value; renderCloudGrid(); });
+
     async function loadCloudGallery() {
       const base = (catalog.state?.cloudUrl || cloudUrlInput.value || '').trim().replace(/\/+$/, '');
       if (base && cloudUrlInput.value !== base) cloudUrlInput.value = base;
       if (!base) {
+        cloudItems = [];
         cloudGrid.innerHTML = '';
+        cloudEmpty.textContent = '请点击右上角「⚙️ 源」填写社区图库网址。';
         cloudEmpty.style.display = 'block';
         return;
       }
@@ -1379,65 +1670,10 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || '加载失败');
         if (data.disclaimer) cloudDisclaimer.textContent = data.disclaimer;
-        const items = data.items || [];
-        cloudGrid.innerHTML = '';
-        if (!items.length) {
-          cloudEmpty.textContent = '社区图库暂时为空，欢迎投出第一份作品！';
-          return;
-        }
-        cloudEmpty.style.display = 'none';
-        for (const item of items) {
-          const card = document.createElement('div');
-          card.className = 'wall-card';
-          card.style.background = item.background || '#16151B';
-          card.innerHTML = `
-            <img src="${item.imageUrl}" alt="${item.label}" loading="lazy" />
-            <div class="cloud-card-actions">
-              <button class="cloud-report-btn" title="举报侵权或违规内容">⚠️ 举报</button>
-            </div>
-            <div class="wall-meta">
-              <span>${item.label}</span>
-              <span class="wall-tag">${item.author || '匿名'}</span>
-            </div>
-          `;
-          card.addEventListener('click', async (e) => {
-            if (e.target.closest('.cloud-report-btn')) return;
-            setStatus(`正在下载并应用「${item.label}」…`);
-            try {
-              const r = await fetch('/api/cloud-install', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item),
-              });
-              const d = await r.json();
-              if (!d.ok) throw new Error(d.error || '安装失败');
-              fetch(`${base}/api/download/${encodeURIComponent(item.id)}`, { method: 'POST' }).catch(() => {});
-              catalog = d;
-              renderAll();
-              document.querySelector('[data-tab="gallery"]').click();
-              setStatus(`已下载并应用「${item.label}」✓`, 'saved');
-            } catch (err) {
-              setStatus(err.message || '下载失败', 'err');
-            }
-          });
-          card.querySelector('.cloud-report-btn').addEventListener('click', async (e) => {
-            e.stopPropagation();
-            const reason = prompt(`举报/申请下架「${item.label}」的原因（如：版权侵权 / 违规内容）：`, '版权侵权');
-            if (!reason) return;
-            const contact = prompt('您的联系邮箱（选填，用于反馈处理结果）：', '') || '';
-            try {
-              const r = await fetch(base + '/api/report', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ themeId: item.id, reason, contact }),
-              });
-              const d = await r.json();
-              alert(d.message || d.error || '已提交');
-            } catch {
-              alert('提交失败，请直接联系管理员邮箱下架。');
-            }
-          });
-          cloudGrid.appendChild(card);
-        }
+        cloudItems = data.items || [];
+        renderCloudGrid();
       } catch (e) {
+        cloudItems = [];
         cloudGrid.innerHTML = '';
         cloudEmpty.textContent = `连接社区源失败（${e.message || '请检查地址'}）`;
         cloudEmpty.style.display = 'block';
