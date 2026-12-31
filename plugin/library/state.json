@@ -1,0 +1,18 @@
+{
+  "activeDark": "preset:mikasa-camellia",
+  "activeLight": "preset:mikasa-camellia",
+  "chatFocusOffset": 0,
+  "favorites": [
+    "preset:mikasa-camellia"
+  ],
+  "order": [],
+  "hiddenPresets": [],
+  "customLabels": {},
+  "syntaxPreset": "default",
+  "focusMode": false,
+  "focusSaved": null,
+  "autoRotate": "off",
+  "rotateSource": "all",
+  "lastRotateAt": 0,
+  "cloudUrl": "https://theme-studio-cloud.pages.dev"
+}

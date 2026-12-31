@@ -1,0 +1,57 @@
+{
+  "seeds": {
+    "background": "#161217",
+    "foreground": "#EEE3EC",
+    "primary": "#E06C65",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#E99173",
+    "sidebar": "#12101573",
+    "card": "#1E1A2394",
+    "homeGlow": "#E06C6533",
+    "border": "#FFFFFF33",
+    "cardBorder": "#E06C6533",
+    "link": "#E78C87",
+    "success": "#78C8A0",
+    "warning": "#E8BA6B",
+    "error": "#EC7D82",
+    "sidebarStrong": "#121015E8",
+    "cardStrong": "#1E1A23F2",
+    "borderStrong": "#FFFFFF38",
+    "cardBorderStrong": "#E06C6552"
+  },
+  "syntax": {
+    "comment": "#8E869A",
+    "punctuation": "#A9A1B5",
+    "property": "#E78C87",
+    "deleted": "#EC7D82",
+    "inserted": "#78C8A0",
+    "tag": "#E06C65",
+    "constant": "#CBA6F7",
+    "number": "#E8BA6B",
+    "string": "#8ED1B7",
+    "attrName": "#E06C65",
+    "builtin": "#E78C87",
+    "operator": "#A9A1B5",
+    "variable": "#EEE3EC",
+    "attrValue": "#8ED1B7",
+    "keyword": "#E99173",
+    "function": "#96B8F7",
+    "className": "#C9A8F5",
+    "regex": "#E8BA6B"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/presets/mikasa-dark.jpg",
+      "rendering": "auto",
+      "opacity": 0.45
+    },
+    "chat": {
+      "src": "assets/presets/mikasa-dark.jpg",
+      "rendering": "auto",
+      "opacity": 0.12
+    }
+  },
+  "id": "studio-dark",
+  "label": "Theme Studio",
+  "mode": "dark"
+}

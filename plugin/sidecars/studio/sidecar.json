@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Theme Studio",
+  "description": "All-in-one UI panel to tune opacity, upload wallpapers as new themes, import theme JSON, convert Light/Dark variants, and manage themes.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Theme Studio",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Theme Studio"
+      }
+    ]
+  }
+}

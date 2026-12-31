@@ -1,0 +1,122 @@
+[
+  {
+    "id": "mikasa-camellia",
+    "label": "三笠 · 山茶花",
+    "category": "二次元",
+    "mode": "both",
+    "primary": "#E06C65",
+    "lightPrimary": "#B83B3E",
+    "background": "#161217",
+    "lightBackground": "#FBF7F2",
+    "file": "mikasa-dark.jpg",
+    "lightFile": "mikasa-light.jpg"
+  },
+  {
+    "id": "rei-sketch",
+    "label": "绫波丽 · 蓝铅",
+    "category": "二次元",
+    "mode": "light",
+    "primary": "#4F83C2",
+    "background": "#FBF7EE",
+    "file": "rei-sketch.jpg"
+  },
+  {
+    "id": "asuka-sketch",
+    "label": "明日香 · 暖铅",
+    "category": "二次元",
+    "mode": "light",
+    "primary": "#D97757",
+    "background": "#FBF7EE",
+    "file": "asuka-sketch.jpg"
+  },
+  {
+    "id": "misty-fuji",
+    "label": "晨雾富士山",
+    "category": "风景",
+    "mode": "light",
+    "primary": "#6B7DB3",
+    "background": "#EDF0F7",
+    "file": "misty-fuji.jpg"
+  },
+  {
+    "id": "sunset-coast",
+    "label": "暮光海平线",
+    "category": "风景",
+    "mode": "dark",
+    "primary": "#E89373",
+    "background": "#231B26",
+    "file": "sunset-coast.jpg"
+  },
+  {
+    "id": "bamboo-rain",
+    "label": "烟雨竹林",
+    "category": "风景",
+    "mode": "dark",
+    "primary": "#6BA89E",
+    "background": "#121C1B",
+    "file": "bamboo-rain.jpg"
+  },
+  {
+    "id": "starlit-rooftop",
+    "label": "星空天台",
+    "category": "风景",
+    "mode": "dark",
+    "primary": "#8E9CF5",
+    "background": "#111426",
+    "file": "starlit-rooftop.jpg"
+  },
+  {
+    "id": "sakura-breeze",
+    "label": "樱落庭院",
+    "category": "风景",
+    "mode": "light",
+    "primary": "#D4728A",
+    "background": "#FAF4F4",
+    "file": "sakura-breeze.jpg"
+  },
+  {
+    "id": "sleeping-cat",
+    "label": "窗边眠猫",
+    "category": "宠物",
+    "mode": "light",
+    "primary": "#C97D4E",
+    "background": "#F7F1E7",
+    "file": "sleeping-cat.jpg"
+  },
+  {
+    "id": "corgi-meadow",
+    "label": "草原柯基",
+    "category": "宠物",
+    "mode": "light",
+    "primary": "#6C9A6E",
+    "background": "#F3F1E8",
+    "file": "corgi-meadow.jpg"
+  },
+  {
+    "id": "neon-rain",
+    "label": "霓虹雨夜",
+    "category": "赛博朋克",
+    "mode": "dark",
+    "primary": "#58C7E0",
+    "background": "#101420",
+    "file": "neon-rain.jpg"
+  },
+  {
+    "id": "synthwave-grid",
+    "label": "暮紫合成波",
+    "category": "赛博朋克",
+    "mode": "dark",
+    "primary": "#C47BF0",
+    "background": "#171124",
+    "file": "synthwave-grid.jpg"
+  },
+  {
+    "id": "cyber-alley",
+    "label": "赛博微光巷",
+    "category": "赛博朋克",
+    "mode": "dark",
+    "primary": "#E5A05D",
+    "background": "#11151B",
+    "file": "cyber-alley.jpg"
+  }
+]

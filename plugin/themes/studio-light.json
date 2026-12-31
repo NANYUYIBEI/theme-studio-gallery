@@ -1,0 +1,57 @@
+{
+  "seeds": {
+    "background": "#FBF7F2",
+    "foreground": "#30222D",
+    "primary": "#B83B3E",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#A8313E",
+    "sidebar": "#FEFCFA73",
+    "card": "#FFFFFF94",
+    "homeGlow": "#B83B3E33",
+    "border": "#30222D33",
+    "cardBorder": "#B83B3E33",
+    "link": "#9C394A",
+    "success": "#2E7A61",
+    "warning": "#9E6220",
+    "error": "#B33642",
+    "sidebarStrong": "#FEFCFAE8",
+    "cardStrong": "#FFFFFFF2",
+    "borderStrong": "#30222D38",
+    "cardBorderStrong": "#B83B3E52"
+  },
+  "syntax": {
+    "comment": "#7A7282",
+    "punctuation": "#5E5668",
+    "property": "#9C394A",
+    "deleted": "#B33642",
+    "inserted": "#2E7A61",
+    "tag": "#B83B3E",
+    "constant": "#7B4E8A",
+    "number": "#9E5A24",
+    "string": "#2E7A61",
+    "attrName": "#B83B3E",
+    "builtin": "#9C394A",
+    "operator": "#5E5668",
+    "variable": "#30222D",
+    "attrValue": "#2E7A61",
+    "keyword": "#A8313E",
+    "function": "#465BA3",
+    "className": "#764A94",
+    "regex": "#9E5A24"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/presets/mikasa-light.jpg",
+      "rendering": "auto",
+      "opacity": 0.45
+    },
+    "chat": {
+      "src": "assets/presets/mikasa-light.jpg",
+      "rendering": "auto",
+      "opacity": 0.12
+    }
+  },
+  "id": "studio-light",
+  "label": "Theme Studio",
+  "mode": "light"
+}
