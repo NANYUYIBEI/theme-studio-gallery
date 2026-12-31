@@ -1,13 +1,28 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "theme-studio",
   "displayName": "Theme Studio",
-  "version": "2.3.1",
+  "version": "2.3.2",
+  "description": "All-in-one theme & wallpaper studio: live opacity & glass tuner, animated SVG effects, dark/light presets, community gallery, and OTA updates.",
   "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Open Theme Studio to customize my wallpaper and glass opacity",
+    "Switch to a dark theme with subtle rain or sakura particle effects",
+    "Browse the Theme Studio community gallery for new wallpapers"
+  ],
   "author": {
     "name": "NANYUYIBEI",
     "url": "https://github.com/NANYUYIBEI"
   },
   "homepage": "https://theme-studio-cloud.pages.dev",
   "repository": "https://github.com/NANYUYIBEI/theme-studio-gallery",
-  "description": "All-in-one Antigravity Theme Studio: live wallpaper & glass opacity tuner, 13 built-in wallpapers, auto side-pane framing, syntax mixer, focus mode, community gallery, and 1-click OTA updates."
+  "license": "MIT",
+  "keywords": [
+    "theme",
+    "wallpaper",
+    "appearance",
+    "ui",
+    "customization",
+    "dark-mode"
+  ]
 }

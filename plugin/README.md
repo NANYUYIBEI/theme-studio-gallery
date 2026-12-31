@@ -1,20 +1,25 @@
-# Theme Studio for Antigravity
+# Theme Studio
 
-All-in-one Antigravity 主题管理与换肤插件：
-- 内置 13 套精选壁纸（二次元 / 风景 / 宠物 / 赛博朋克），点击卡片一键热切换
-- 实时调节首页/聊天页壁纸透明度、侧栏/卡片毛玻璃浓度、4 档玻璃预设、代码高亮混搭、专注模式、定时自动换肤
-- 开侧边栏自动居中防裁切、关侧边栏自动恢复宽屏靠右
-- 支持拖拽排序、收藏、重命名、上传自定义壁纸、导入/导出 JSON
-- 内置「🌐 社区图库」，默认直连 https://theme-studio-cloud.pages.dev
+All-in-one visual theme, wallpaper, and animated effect studio for **Antigravity**.
 
-## 安装方法
+## Features
 
-1. 将本 `theme-studio` 文件夹复制到：
-   - **macOS / Linux**：`~/.gemini/config/plugins/theme-studio`
-   - **Windows**：`%USERPROFILE%\.gemini\config\plugins\theme-studio`
-2. 重启一次 Antigravity。
-3. 在 **设置 → 外观 → 预设** 中选择一次 **`Theme Studio`**。
-4. 在插件页打开 **`Theme Studio`** 侧边栏面板即可自由换肤。
+- **Single-Slot Live Switching**: Switch between built-in or custom wallpapers in one click without re-selecting presets in Settings.
+- **Live Opacity, Glass & Framing Controls**: Fine-tune Home/Chat wallpaper opacity, frosted glass blur, horizontal focal offset, accent color, and syntax highlighting in real time.
+- **Pure-CSS Animated Particle Overlays**: Toggle lightweight SVG overlays (Sakura, Rain, Warm Glow, Stars, Snow) with automatic wallpaper matching and `prefers-reduced-motion` support.
+- **Dark & Light Twin-Theme Support**: Upload or apply paired Dark + Light wallpapers that adapt automatically when switching host appearance modes.
+- **Built-in Community Gallery**: Browse, like, sort, preview, upload, and 1-click install themes from [theme-studio-cloud.pages.dev](https://theme-studio-cloud.pages.dev) directly inside the side pane.
+- **Custom Uploads & Focus Mode**: Drag-and-drop PNG/JPG/WebP (including animated WebP ≤ 4 MB) or SVG, organize with favorites/drag-sorting, enable focus mode, or undo recent changes.
+- **1-Click OTA Updates**: Automatically checks GitHub Releases for updates while preserving your local library and favorites.
 
-## 免责声明
-社区图库素材均由用户自行上传分享，仅供个人桌面美化与学习交流，版权归原作者所有。如发现任何侵权或违规内容，请联系 `wenjie4530@gmail.com` 下架删除。
+## Quick Start
+
+1. Enable **Theme Studio** in **Plugins > Installed**.
+2. Open **Settings > Appearance** and set **Preset** to **Theme Studio** (once).
+3. Open the **Theme Studio** side pane to pick a wallpaper, adjust opacity/particles, or browse the **Community Gallery**.
+
+## Links
+
+- **Community Gallery**: https://theme-studio-cloud.pages.dev
+- **Source & Releases**: https://github.com/NANYUYIBEI/theme-studio-gallery
+- **License**: MIT
