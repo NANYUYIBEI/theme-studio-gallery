@@ -1,4 +1,4 @@
-# Theme Studio for Antigravity (Monorepo)
+# Theme Studio for Antigravity 
 
 All-in-one Antigravity 主题换肤插件 + Cloudflare Pages 社区图库与审核后台（标准 Monorepo + GitHub Actions CI/CD）。
 
