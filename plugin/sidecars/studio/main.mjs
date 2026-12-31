@@ -11,7 +11,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, extname, join, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
 
@@ -22,6 +22,7 @@ const LIBRARY_DIR = join(STUDIO_DIR, 'library');
 const ASSETS_DIR = join(STUDIO_DIR, 'assets');
 const PRESETS_DIR = join(ASSETS_DIR, 'presets');
 const CHAT_CROPS_DIR = join(ASSETS_DIR, '.chat-crops');
+const FX_JXA_PATH = join(dirname(fileURLToPath(import.meta.url)), 'fx-filter.jxa');
 const STATE_FILE = join(LIBRARY_DIR, 'state.json');
 
 mkdirSync(THEMES_DIR, { recursive: true });
@@ -273,7 +274,13 @@ function readState() {
   const defaults = {
     activeDark: 'preset:mikasa-camellia',
     activeLight: 'preset:mikasa-camellia',
-    chatFocusOffset: 0,
+    chatFocusOffset: 50,
+    chatFocusX: -1,
+    chatVignette: false,
+    chatBlur: 0,
+    chatBrightness: 1,
+    chatSaturation: 1,
+    itemSettings: {},
     favorites: [],
     order: [],
     hiddenPresets: [],
@@ -325,6 +332,34 @@ function resolveActiveEffect(state) {
   return 'sakura';
 }
 
+function ensureOverlaySvg(eff, mode, vignette) {
+  if (!vignette) {
+    return eff && existsSync(join(EFFECTS_DIR, `${eff}.svg`)) ? `assets/effects/${eff}.svg` : null;
+  }
+  const isLight = mode === 'light';
+  const scrimRgb = isLight ? '248,246,252' : '12,11,16';
+  const scrimMarkup = `<defs><radialGradient id="tsVig" cx="50%" cy="48%" r="65%"><stop offset="0%" stop-color="rgb(${scrimRgb})" stop-opacity="0.12"/><stop offset="68%" stop-color="rgb(${scrimRgb})" stop-opacity="0.42"/><stop offset="100%" stop-color="rgb(${scrimRgb})" stop-opacity="0.78"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#tsVig)"/>`;
+
+  const outName = `fx-${eff || 'none'}-vig-${mode}.svg`;
+  const outAbs = join(CHAT_CROPS_DIR, outName);
+  const outRel = `assets/.chat-crops/${outName}`;
+
+  if (eff && existsSync(join(EFFECTS_DIR, `${eff}.svg`))) {
+    const raw = readFileSync(join(EFFECTS_DIR, `${eff}.svg`), 'utf-8');
+    const composed = raw.replace(/<\/svg>\s*$/i, `${scrimMarkup}</svg>`);
+    if (!existsSync(outAbs) || readFileSync(outAbs, 'utf-8') !== composed) {
+      writeFileSync(outAbs, composed, 'utf-8');
+    }
+    return outRel;
+  }
+
+  const pureSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="none">${scrimMarkup}</svg>`;
+  if (!existsSync(outAbs) || readFileSync(outAbs, 'utf-8') !== pureSvg) {
+    writeFileSync(outAbs, pureSvg, 'utf-8');
+  }
+  return outRel;
+}
+
 function writeSlot(mode, themeObj) {
   const state = readState();
   const syntaxOverride =
@@ -334,11 +369,13 @@ function writeSlot(mode, themeObj) {
 
   const nextWallpapers = themeObj.wallpapers ? { ...themeObj.wallpapers } : {};
   const eff = state.focusMode ? null : resolveActiveEffect(state);
-  if (eff && existsSync(join(EFFECTS_DIR, `${eff}.svg`))) {
+  const vignette = Boolean(state.chatVignette);
+  const overlaySrc = ensureOverlaySvg(eff, mode, vignette);
+  if (overlaySrc) {
     nextWallpapers.chatColumn = {
-      src: `assets/effects/${eff}.svg`,
+      src: overlaySrc,
       rendering: 'auto',
-      opacity: clamp(state.particleOpacity, 0.05, 1, 0.65),
+      opacity: eff ? clamp(state.particleOpacity, 0.05, 1, 0.65) : 0.85,
     };
   } else {
     delete nextWallpapers.chatColumn;
@@ -437,48 +474,181 @@ function buildPalette(mode, accentHex, customBgHex, opts = {}) {
   };
 }
 
-function ensureChatCrop(assetRel, offsetPct) {
+function defaultFocalXForActive(state) {
+  const active = String(state?.activeDark || '');
+  if (/mikasa|rei|asuka/i.test(active)) return 76;
+  return 50;
+}
+
+function pruneCropCache(maxFiles = 30) {
+  try {
+    const activeFiles = new Set();
+    for (const m of ['dark', 'light']) {
+      const slot = readSlot(m);
+      for (const k of ['home', 'chat', 'chatColumn']) {
+        const s = slot?.wallpapers?.[k]?.src || '';
+        if (s.startsWith('assets/.chat-crops/')) activeFiles.add(basename(s));
+      }
+    }
+    const entries = readdirSync(CHAT_CROPS_DIR)
+      .filter((f) => !f.startsWith('fx-') && !activeFiles.has(f))
+      .map((f) => {
+        const p = join(CHAT_CROPS_DIR, f);
+        try { return { f, p, mtime: statSync(p).mtimeMs }; } catch { return null; }
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.mtime - a.mtime);
+    for (const old of entries.slice(maxFiles)) {
+      try { unlinkSync(old.p); } catch {}
+    }
+  } catch {}
+}
+
+function getCacheStats() {
+  try {
+    const files = readdirSync(CHAT_CROPS_DIR).filter((f) => !f.startsWith('fx-'));
+    let bytes = 0;
+    for (const f of files) {
+      try { bytes += statSync(join(CHAT_CROPS_DIR, f)).size; } catch {}
+    }
+    return { count: files.length, bytes };
+  } catch {
+    return { count: 0, bytes: 0 };
+  }
+}
+
+function ensureChatCrop(assetRel, offsetPct, fxOpts = null) {
   const pct = Math.max(0, Math.min(100, Math.round(Number(offsetPct) || 0)));
-  if (pct <= 0) return assetRel;
+  const blur = Math.max(0, Math.min(24, Math.round(Number(fxOpts?.blur) || 0)));
+  const brightness = Math.max(0.5, Math.min(1.3, Math.round((Number(fxOpts?.brightness ?? 1)) * 100) / 100));
+  const saturation = Math.max(0, Math.min(1.5, Math.round((Number(fxOpts?.saturation ?? 1)) * 100) / 100));
+  const hasFx = blur > 0 || Math.abs(brightness - 1) > 0.01 || Math.abs(saturation - 1) > 0.01;
+  if (pct <= 0 && !hasFx) return assetRel;
   if (!assetRel || typeof assetRel !== 'string' || !assetRel.startsWith('assets/')) return assetRel;
   const ext = extname(assetRel).toLowerCase();
   if (ext === '.svg') return assetRel;
+  if (ext === '.webp' && hasFx) return assetRel;
   const srcAbs = resolve(STUDIO_DIR, assetRel);
   if (!existsSync(srcAbs) || !isInside(ASSETS_DIR, srcAbs)) return assetRel;
 
-  const key = createHash('sha1').update(`${assetRel}:${statSync(srcAbs).mtimeMs}:${pct}`).digest('hex').slice(0, 12);
-  const outName = `${key}-${pct}${ext}`;
+  const fxTag = `b${blur}-br${Math.round(brightness * 100)}-sa${Math.round(saturation * 100)}`;
+  const key = createHash('sha1').update(`${assetRel}:${statSync(srcAbs).mtimeMs}:${pct}:${fxTag}`).digest('hex').slice(0, 12);
+  const outExt = hasFx && ext !== '.png' ? '.jpg' : ext;
+  const outName = `${key}-${pct}-${fxTag}${outExt}`;
   const outAbs = join(CHAT_CROPS_DIR, outName);
   const outRel = `assets/.chat-crops/${outName}`;
   if (existsSync(outAbs)) return outRel;
 
   try {
-    const info = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', srcAbs], { encoding: 'utf-8' });
-    const w = Number(/pixelWidth:\s*(\d+)/.exec(info)?.[1] || 0);
-    const h = Number(/pixelHeight:\s*(\d+)/.exec(info)?.[1] || 0);
-    if (!w || !h || w <= h * 1.1) return assetRel;
-    const minCropW = h;
-    const cropW = Math.round(w - ((w - minCropW) * pct) / 100);
-    const offsetX = Math.max(0, w - cropW);
-    copyFileSync(srcAbs, outAbs);
-    execFileSync('sips', ['--cropToHeightWidth', String(h), String(cropW), '--cropOffset', '0', String(offsetX), outAbs], {
-      stdio: 'ignore',
-    });
+    let workAbs = srcAbs;
+    if (pct > 0) {
+      const info = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', srcAbs], { encoding: 'utf-8' });
+      const w = Number(/pixelWidth:\s*(\d+)/.exec(info)?.[1] || 0);
+      const h = Number(/pixelHeight:\s*(\d+)/.exec(info)?.[1] || 0);
+      if (w && h && w > h * 1.1) {
+        const minCropW = h;
+        const cropW = Math.round(w - ((w - minCropW) * pct) / 100);
+        const offsetX = Math.max(0, w - cropW);
+        copyFileSync(srcAbs, outAbs);
+        execFileSync('sips', ['--cropToHeightWidth', String(h), String(cropW), '--cropOffset', '0', String(offsetX), outAbs], {
+          stdio: 'ignore',
+        });
+        workAbs = outAbs;
+      }
+    }
+    if (hasFx && process.platform === 'darwin' && existsSync(FX_JXA_PATH)) {
+      execFileSync('osascript', ['-l', 'JavaScript', FX_JXA_PATH, workAbs, outAbs, String(blur), String(brightness), String(saturation)], {
+        stdio: 'ignore',
+      });
+    } else if (workAbs === srcAbs) {
+      return assetRel;
+    }
+    pruneCropCache(30);
     return existsSync(outAbs) ? outRel : assetRel;
   } catch {
     return assetRel;
   }
 }
 
-function resolveChatSrc(baseSrc, offsetPct) {
+function resolveChatSrc(baseSrc, focalCfg) {
   if (!baseSrc) return '';
-  return ensureChatCrop(baseSrc, offsetPct);
+  if (focalCfg && typeof focalCfg === 'object') {
+    return ensureChatCrop(baseSrc, focalCfg.pct || 0, focalCfg.fxOpts || null);
+  }
+  return ensureChatCrop(baseSrc, Number(focalCfg) || 0, null);
+}
+
+function effectiveFocalConfig(state) {
+  const fxOpts = {
+    blur: Number(state.chatBlur) || 0,
+    brightness: Number(state.chatBrightness ?? 1),
+    saturation: Number(state.chatSaturation ?? 1),
+  };
+  const pct = Math.max(0, Math.min(100, Math.round(Number(state.chatFocusOffset) || 0)));
+  return { pct, fxOpts };
 }
 
 function effectiveOffset(state) {
-  const manual = Number(state.chatFocusOffset) || 0;
-  if (manual > 0) return manual;
-  return panelOpen ? 100 : 0;
+  return effectiveFocalConfig(state);
+}
+
+function saveActiveItemSettings(state) {
+  const tok = state.activeDark;
+  if (!tok) return;
+  const cur = readSlot('dark');
+  if (!state.itemSettings || typeof state.itemSettings !== 'object') state.itemSettings = {};
+  state.itemSettings[tok] = {
+    home: cur.wallpapers?.home?.opacity ?? 0.45,
+    chat: cur.wallpapers?.chat?.opacity ?? 0.12,
+    sidebar: getAlpha(cur.seeds?.sidebar, 0.72),
+    card: getAlpha(cur.seeds?.card, 0.8),
+    particleEffect: state.particleEffect || 'auto',
+    particleOpacity: state.particleOpacity ?? 0.65,
+    chatFocusOffset: Number(state.chatFocusOffset) || 0,
+    chatVignette: Boolean(state.chatVignette),
+    chatBlur: Number(state.chatBlur) || 0,
+    chatBrightness: Number(state.chatBrightness ?? 1),
+    chatSaturation: Number(state.chatSaturation ?? 1),
+    primary: cur.seeds?.primary || null,
+  };
+}
+
+function applySavedItemSettings(token, state) {
+  const saved = state.itemSettings?.[token];
+  if (!saved) {
+    state.chatFocusOffset = 50;
+    state.chatVignette = false;
+    state.chatBlur = 0;
+    state.chatBrightness = 1;
+    state.chatSaturation = 1;
+    writeState(state);
+    return;
+  }
+  state.particleEffect = saved.particleEffect || 'auto';
+  state.particleOpacity = clamp(saved.particleOpacity, 0.05, 1, 0.65);
+  state.chatFocusOffset = Number(saved.chatFocusOffset) || 0;
+  state.chatVignette = Boolean(saved.chatVignette);
+  state.chatBlur = Number(saved.chatBlur) || 0;
+  state.chatBrightness = Number(saved.chatBrightness ?? 1);
+  state.chatSaturation = Number(saved.chatSaturation ?? 1);
+  writeState(state);
+  const focalCfg = effectiveFocalConfig(state);
+  for (const m of ['dark', 'light']) {
+    const slot = readSlot(m);
+    if (slot.wallpapers?.home?.src && saved.home !== undefined) {
+      slot.wallpapers.home.opacity = clamp(saved.home, 0.01, 1, slot.wallpapers.home.opacity);
+    }
+    if (slot.wallpapers?.chat?.src && saved.chat !== undefined) {
+      slot.wallpapers.chat.opacity = clamp(saved.chat, 0.01, 1, slot.wallpapers.chat.opacity);
+      const base = slot._chatBaseSrc || slot.wallpapers?.home?.src;
+      if (base) slot.wallpapers.chat.src = resolveChatSrc(base, focalCfg);
+    }
+    if (slot.seeds) {
+      if (saved.sidebar !== undefined) slot.seeds.sidebar = setAlpha(slot.seeds.sidebar, saved.sidebar, m === 'light' ? '#FFFFFF' : '#1A1822');
+      if (saved.card !== undefined) slot.seeds.card = setAlpha(slot.seeds.card, saved.card, m === 'light' ? '#FFFFFF' : '#24212E');
+    }
+    writeSlot(m, slot);
+  }
 }
 
 function syncSlotsChatCrop() {
@@ -499,17 +669,7 @@ function syncSlotsChatCrop() {
 
 function setPanelOpen(open) {
   clearTimeout(panelTimer);
-  const prev = panelOpen;
   panelOpen = Boolean(open);
-  if (panelOpen) {
-    panelTimer = setTimeout(() => {
-      if (panelOpen) {
-        panelOpen = false;
-        syncSlotsChatCrop();
-      }
-    }, 5500);
-  }
-  if (prev !== panelOpen) syncSlotsChatCrop();
 }
 
 function loadPresets() {
@@ -607,6 +767,7 @@ function getCatalogResponse() {
   return {
     ok: true,
     state,
+    cacheStats: getCacheStats(),
     canUndo: undoStack.length > 0,
     hiddenPresetCount: hiddenSet.size,
     categories: [...baseCats, ...extraCats],
@@ -742,12 +903,17 @@ function activateItem(source, id, preferImgVariant = 'auto', surface = 'all', re
   if (source === 'preset') {
     const preset = loadPresets().find((p) => p.id === id);
     if (!preset) throw new Error('未找到该内置壁纸');
-    writeSlot('dark', buildThemeFromPreset(preset, 'dark', curDark, offsetPct, preferImgVariant));
-    writeSlot('light', buildThemeFromPreset(preset, 'light', curLight, offsetPct, preferImgVariant));
     state.activeDark = `preset:${preset.id}`;
     state.activeLight = `preset:${preset.id}`;
     state.lastRotateAt = Date.now();
+    if (!state.itemSettings?.[state.activeDark]) {
+      state.chatFocusX = -1;
+    }
     writeState(state);
+    const nextFocal = effectiveFocalConfig(state);
+    writeSlot('dark', buildThemeFromPreset(preset, 'dark', curDark, nextFocal, preferImgVariant));
+    writeSlot('light', buildThemeFromPreset(preset, 'light', curLight, nextFocal, preferImgVariant));
+    applySavedItemSettings(state.activeDark, state);
     return;
   }
 
@@ -786,12 +952,16 @@ function activateItem(source, id, preferImgVariant = 'auto', surface = 'all', re
     };
   };
 
-  writeSlot('dark', makeVariant('dark', curDark));
-  writeSlot('light', makeVariant('light', curLight));
   state.activeDark = id;
   state.activeLight = id;
   state.lastRotateAt = Date.now();
+  if (!state.itemSettings?.[id]) {
+    state.chatFocusX = -1;
+  }
   writeState(state);
+  writeSlot('dark', makeVariant('dark', curDark));
+  writeSlot('light', makeVariant('light', curLight));
+  applySavedItemSettings(id, state);
 }
 
 // Background auto-rotation check (runs every 60s)
@@ -893,7 +1063,104 @@ app.api('/api/tune', (data) => {
       }
       writeSlot(m, slot);
     }
+    const st = readState();
+    saveActiveItemSettings(st);
+    writeState(st);
     return getCatalogResponse();
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}, 'GET');
+
+app.api('/api/vignette', (data) => {
+  try {
+    const enabled = data?.enabled === '1' || data?.enabled === 'true';
+    const state = readState();
+    state.chatVignette = enabled;
+    saveActiveItemSettings(state);
+    writeState(state);
+    for (const m of ['dark', 'light']) {
+      writeSlot(m, readSlot(m));
+    }
+    return getCatalogResponse();
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}, 'GET');
+
+app.api('/api/image-fx', (data) => {
+  try {
+    const state = readState();
+    if (data?.blur !== undefined) state.chatBlur = Math.max(0, Math.min(24, Math.round(Number(data.blur) || 0)));
+    if (data?.brightness !== undefined) state.chatBrightness = clamp(data.brightness, 0.5, 1.3, 1);
+    if (data?.saturation !== undefined) state.chatSaturation = clamp(data.saturation, 0, 1.5, 1);
+    saveActiveItemSettings(state);
+    writeState(state);
+    syncSlotsChatCrop();
+    return getCatalogResponse();
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}, 'GET');
+
+app.api('/api/scene', (data) => {
+  try {
+    const scene = String(data?.scene || '');
+    const presets = {
+      code: { home: 0.25, chat: 0.10, sidebar: 0.88, card: 0.92, blur: 8, brightness: 0.86, saturation: 0.85, vignette: true, effect: 'none' },
+      vibe: { home: 0.45, chat: 0.16, sidebar: 0.72, card: 0.80, blur: 2, brightness: 1.0, saturation: 1.0, vignette: false, effect: 'auto' },
+      clean: { home: 0.70, chat: 0.35, sidebar: 0.52, card: 0.64, blur: 0, brightness: 1.0, saturation: 1.06, vignette: false, effect: 'auto' },
+    };
+    const cfg = presets[scene];
+    if (!cfg) return { ok: false, error: '未知情景模式' };
+    pushUndoSnapshot();
+    const state = readState();
+    state.focusMode = false;
+    state.chatBlur = cfg.blur;
+    state.chatBrightness = cfg.brightness;
+    state.chatSaturation = cfg.saturation;
+    state.chatVignette = cfg.vignette;
+    state.particleEffect = cfg.effect;
+    writeState(state);
+    for (const m of ['dark', 'light']) {
+      const slot = readSlot(m);
+      if (slot.wallpapers?.home?.src) slot.wallpapers.home.opacity = cfg.home;
+      if (slot.wallpapers?.chat?.src) slot.wallpapers.chat.opacity = cfg.chat;
+      if (slot.seeds) {
+        slot.seeds.sidebar = setAlpha(slot.seeds.sidebar, cfg.sidebar, m === 'light' ? '#FFFFFF' : '#1A1822');
+        slot.seeds.card = setAlpha(slot.seeds.card, cfg.card, m === 'light' ? '#FFFFFF' : '#24212E');
+      }
+      writeSlot(m, slot);
+    }
+    syncSlotsChatCrop();
+    const st2 = readState();
+    saveActiveItemSettings(st2);
+    writeState(st2);
+    return getCatalogResponse();
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}, 'GET');
+
+app.api('/api/cache-clear', () => {
+  try {
+    pruneCropCache(0);
+    return getCatalogResponse();
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}, 'POST');
+
+app.api('/api/asset-dataurl', (data) => {
+  try {
+    const rel = String(data?.path || '');
+    if (!rel.startsWith('assets/')) return { ok: false, error: '无效路径' };
+    const abs = resolve(STUDIO_DIR, rel);
+    if (!existsSync(abs) || !isInside(ASSETS_DIR, abs)) return { ok: false, error: '文件不存在' };
+    const ext = extname(abs).toLowerCase();
+    const mime = MIME_BY_EXT[ext] || 'image/jpeg';
+    const b64 = readFileSync(abs).toString('base64');
+    return { ok: true, fileName: basename(abs), dataUrl: `data:${mime};base64,${b64}` };
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
   }
@@ -958,6 +1225,9 @@ app.api('/api/syntax-preset', (data) => {
       }
       writeSlot(m, slot);
     }
+    const st = readState();
+    saveActiveItemSettings(st);
+    writeState(st);
     return getCatalogResponse();
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
@@ -1008,6 +1278,7 @@ app.api('/api/chat-offset', (data) => {
     const offset = Math.max(0, Math.min(100, Math.round(Number(data?.offset) || 0)));
     const state = readState();
     state.chatFocusOffset = offset;
+    saveActiveItemSettings(state);
     writeState(state);
     syncSlotsChatCrop();
     return getCatalogResponse();
@@ -1046,6 +1317,9 @@ app.api('/api/accent', (data) => {
       slot.seeds.homeGlow = setAlpha(hex, 0.14, hex);
       writeSlot(m, slot);
     }
+    const st = readState();
+    saveActiveItemSettings(st);
+    writeState(st);
     return getCatalogResponse();
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
@@ -1365,8 +1639,11 @@ app.api('/api/perform-update', async () => {
   try {
     const coreFiles = [
       ['plugin/plugin.json', join(STUDIO_DIR, 'plugin.json')],
+      ['plugin/README.md', join(STUDIO_DIR, 'README.md')],
+      ['plugin/assets/logo.png', join(ASSETS_DIR, 'logo.png')],
       ['plugin/sidecars/studio/main.mjs', join(__dirname, 'main.mjs')],
       ['plugin/sidecars/studio/index.html', join(__dirname, 'index.html')],
+      ['plugin/sidecars/studio/fx-filter.jxa', join(__dirname, 'fx-filter.jxa')],
       ['plugin/sidecars/studio/sidecar.json', join(__dirname, 'sidecar.json')],
       ['plugin/assets/presets/presets.json', join(PRESETS_DIR, 'presets.json')],
       ['plugin/assets/effects/sakura.svg', join(EFFECTS_DIR, 'sakura.svg')],
@@ -1383,8 +1660,9 @@ app.api('/api/perform-update', async () => {
     }
 
     // Download any newly added preset images without touching user library/
-    const newPresetsBuf = downloads[downloads.length - 1][1];
-    try {
+    const presetsEntry = downloads.find(([p]) => p.endsWith('presets.json'));
+    const newPresetsBuf = presetsEntry ? presetsEntry[1] : null;
+    if (newPresetsBuf) try {
       const remotePresets = JSON.parse(newPresetsBuf.toString('utf-8'));
       const imgNames = new Set();
       for (const p of remotePresets) {

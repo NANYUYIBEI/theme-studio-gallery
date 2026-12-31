@@ -1,0 +1,42 @@
+ObjC.import('Foundation');
+ObjC.import('CoreImage');
+ObjC.import('AppKit');
+
+function run(argv) {
+  const srcPath = argv[0];
+  const dstPath = argv[1];
+  const blurRadius = parseFloat(argv[2] || '0');
+  const brightness = parseFloat(argv[3] || '1');
+  const saturation = parseFloat(argv[4] || '1');
+
+  const url = $.NSURL.fileURLWithPath(srcPath);
+  let img = $.CIImage.imageWithContentsOfURL(url);
+  if (!img || img.isNil()) throw new Error('Failed to load image: ' + srcPath);
+  const origExtent = img.extent;
+
+  if (Math.abs(brightness - 1) > 0.01 || Math.abs(saturation - 1) > 0.01) {
+    const colorFilter = $.CIFilter.filterWithName('CIColorControls');
+    colorFilter.setValueForKey(img, 'inputImage');
+    colorFilter.setValueForKey(brightness - 1.0, 'inputBrightness');
+    colorFilter.setValueForKey(saturation, 'inputSaturation');
+    img = colorFilter.outputImage;
+  }
+
+  if (blurRadius > 0.1) {
+    const clamped = img.imageByClampingToExtent;
+    const blurFilter = $.CIFilter.filterWithName('CIGaussianBlur');
+    blurFilter.setValueForKey(clamped, 'inputImage');
+    blurFilter.setValueForKey(blurRadius, 'inputRadius');
+    img = blurFilter.outputImage.imageByCroppingToRect(origExtent);
+  }
+
+  const ctx = $.CIContext.contextWithOptions($({}));
+  const cgImg = ctx.createCGImageFromRect(img, origExtent);
+  const rep = $.NSBitmapImageRep.alloc.initWithCGImage(cgImg);
+  const isPng = dstPath.toLowerCase().endsWith('.png');
+  const data = isPng
+    ? rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}))
+    : rep.representationUsingTypeProperties($.NSBitmapImageFileTypeJPEG, $({ NSImageCompressionFactor: 0.86 }));
+  data.writeToFileAtomically(dstPath, true);
+  return 'OK';
+}

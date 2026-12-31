@@ -75,10 +75,16 @@ async function toggleLike(item) {
   } catch {}
 }
 
+function isEn() {
+  return document.documentElement.lang === 'en';
+}
+const CAT_EN_MAP = { '全部': 'All', '二次元': 'Anime', '风景': 'Scenery', '宠物': 'Pets', '赛博朋克': 'Cyberpunk' };
+
 function syncDetailLikeBtn() {
   if (!currentItem) return;
   const liked = getLikedSet().has(currentItem.id);
-  likeDetailBtn.textContent = `${liked ? '❤️ 已赞' : '🤍 点赞'} (${currentItem.likes || 0})`;
+  const label = isEn() ? (liked ? '❤️ Liked' : '🤍 Like') : (liked ? '❤️ 已赞' : '🤍 点赞');
+  likeDetailBtn.textContent = `${label} (${currentItem.likes || 0})`;
 }
 
 function renderGrid() {
@@ -102,26 +108,30 @@ function renderGrid() {
   }
 
   if (!list.length) {
-    galleryGrid.innerHTML = '<div class="loading">暂无匹配的主题，欢迎点击右上角「＋ 投稿主题」分享你的作品！</div>';
+    galleryGrid.innerHTML = `<div class="loading">${isEn() ? 'No matching themes yet. Click "+ Submit Theme" to share yours!' : '暂无匹配的主题，欢迎点击右上角「＋ 投稿主题」分享你的作品！'}</div>`;
     return;
   }
 
   const likedSet = getLikedSet();
+  const en = isEn();
   galleryGrid.innerHTML = '';
   for (const item of list) {
     const isLiked = likedSet.has(item.id);
-    const modeLabel = item.mode === 'both' ? '深/浅双图' : (item.mode === 'light' ? '浅色' : '深色');
+    const modeLabel = en
+      ? (item.mode === 'both' ? 'Dual' : (item.mode === 'light' ? 'Light' : 'Dark'))
+      : (item.mode === 'both' ? '深/浅双图' : (item.mode === 'light' ? '浅色' : '深色'));
+    const catLabel = en ? (CAT_EN_MAP[item.category] || item.category) : item.category;
     const card = document.createElement('article');
     card.className = 'card';
     card.innerHTML = `
       <div class="card-thumb">
         <img src="${item.imageUrl}" alt="${item.label}" loading="lazy" />
-        <span class="card-tag">${item.category} · ${modeLabel}</span>
+        <span class="card-tag">${catLabel} · ${modeLabel}</span>
       </div>
       <div class="card-body">
         <div>
           <div class="card-title">${item.label}</div>
-          <div class="card-sub">${item.author || 'Anonymous'} · ${item.downloads || 0} 次应用</div>
+          <div class="card-sub">${item.author || 'Anonymous'} · ${item.downloads || 0} ${en ? 'uses' : '次应用'}</div>
         </div>
         <button class="pill like-btn" style="padding:3px 9px;font-size:11.5px;">${isLiked ? '❤️' : '🤍'} ${item.likes || 0}</button>
       </div>
@@ -456,6 +466,26 @@ loadGallery();
     for (const item of staticOptPairs) {
       item.opt.textContent = uiLang === 'en' ? item.en : item.zh;
     }
+    const heroSub = document.getElementById('heroSub');
+    if (heroSub) {
+      heroSub.innerHTML = uiLang === 'en'
+        ? 'Preview wallpapers & frosted glass live, copy Antigravity theme JSON in one click, or install directly from the <b>Theme Studio</b> plugin’s <b>🌐 Community</b> tab.'
+        : '在线预览壁纸与毛玻璃效果，一键复制主题 JSON 或在 <b>Theme Studio</b> 插件的「🌐 社区图库」中直接一键应用。';
+    }
+    const installHint = document.getElementById('installHint');
+    if (installHint) {
+      installHint.innerHTML = uiLang === 'en'
+        ? '💡 Using the <b>Theme Studio</b> plugin? Click this card in the <b>🌐 Community</b> tab to <b>download & apply in 1 click</b>.'
+        : '💡 已安装 <b>Theme Studio</b> 插件？直接在插件的 <b>「🌐 社区图库」</b> 中点击本卡片即可<b>一键下载并实时应用</b>，无需手动导入。';
+    }
+    const disc = document.getElementById('disclaimerText');
+    if (disc) {
+      disc.innerHTML = uiLang === 'en'
+        ? 'Disclaimer: All wallpapers and themes on this site are user-submitted for personal desktop customization and educational sharing; copyrights belong to their respective owners. For takedown requests, use "Report / Takedown" or email <a href="mailto:wenjie4530@gmail.com">wenjie4530@gmail.com</a>.'
+        : '免责声明：本站所有壁纸与主题均由用户自行上传分享，仅供个人桌面美化与学习交流，版权归原作者所有。如发现任何侵权或违规内容，请点击主题详情中的「举报 / 申请下架」或发邮件至 <a href="mailto:wenjie4530@gmail.com">wenjie4530@gmail.com</a>，核实后将第一时间下架并删除。';
+    }
+    if (typeof renderGrid === 'function' && allItems.length) renderGrid();
+    if (typeof syncDetailLikeBtn === 'function' && currentItem) syncDetailLikeBtn();
   }
 
   langBtn.addEventListener('click', () => {

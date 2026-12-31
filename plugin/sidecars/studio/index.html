@@ -429,11 +429,37 @@
       cursor: pointer;
     }
     .agree-row input { margin-top: 2px; accent-color: var(--accent); }
+    .adv-fold {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .adv-fold > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--text);
+      user-select: none;
+    }
+    .adv-fold > summary::-webkit-details-marker { display: none; }
+    .adv-fold > summary:hover { background: var(--accent-soft); }
+    .adv-sub { font-size: 10px; color: var(--muted); font-weight: 400; display: flex; align-items: center; gap: 5px; }
+    .adv-arrow { display: inline-block; transition: transform 0.18s ease; }
+    .adv-fold[open] .adv-arrow { transform: rotate(180deg); }
+    .adv-body { padding: 4px 10px 10px; border-top: 1px solid var(--border); }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.4.1</button></div>
+    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.5.0</button></div>
     <div class="header-actions">
       <button id="updateBtn" class="pill-btn active" style="display:none;" title="一键在线更新插件（保留你的自定义主题与收藏）">⬆️ 更新</button>
       <button id="langBtn" class="pill-btn" title="Switch Language / 切换语言">EN</button>
@@ -484,6 +510,12 @@
         </div>
       </div>
 
+      <div class="presets" style="grid-template-columns:repeat(3,1fr);margin-top:0;margin-bottom:9px;">
+        <button class="preset-btn scene-pre" data-scene="code">🎯 深度写码<span>8px模糊·暗角</span></button>
+        <button class="preset-btn scene-pre" data-scene="vibe">🌸 氛围感<span>2px微虚·粒子</span></button>
+        <button class="preset-btn scene-pre" data-scene="clean">🖼️ 纯净赏图<span>清晰·高透</span></button>
+      </div>
+
       <div class="preview-grid">
         <div class="preview-card" id="previewHomeBox">
           <img id="previewHomeImg" class="preview-img" alt="Home preview" />
@@ -509,86 +541,127 @@
         <div class="row-head"><span class="row-label">聊天页壁纸（Chat）</span><span class="row-val" id="val-chat">0.12</span></div>
         <input id="sl-chat" type="range" min="0.01" max="1" step="0.01" value="0.12" />
       </div>
-      <div class="row">
-        <div class="row-head"><span class="row-label">侧栏毛玻璃（Sidebar）</span><span class="row-val" id="val-sidebar">0.72</span></div>
-        <input id="sl-sidebar" type="range" min="0.20" max="1" step="0.01" value="0.72" />
-      </div>
-      <div class="row">
-        <div class="row-head"><span class="row-label">卡片毛玻璃（Card）</span><span class="row-val" id="val-card">0.80</span></div>
-        <input id="sl-card" type="range" min="0.20" max="1" step="0.01" value="0.80" />
-      </div>
-      <div class="row">
-        <div class="row-head"><span class="row-label">聊天页偏移（0% 开栏居中 / 关栏靠右）</span><span class="row-val" id="val-offset">0%</span></div>
-        <input id="sl-offset" type="range" min="0" max="100" step="5" value="0" />
-      </div>
-
-      <div class="presets">
+      <div class="presets" style="margin-bottom:10px;">
         <button class="preset-btn wall-pre" data-home="0.18" data-chat="0.05">极淡<span>0.18/0.05</span></button>
         <button class="preset-btn wall-pre" data-home="0.30" data-chat="0.08">柔和<span>0.30/0.08</span></button>
         <button class="preset-btn wall-pre" data-home="0.45" data-chat="0.12">均衡<span>0.45/0.12</span></button>
         <button class="preset-btn wall-pre" data-home="0.70" data-chat="0.20">清晰<span>0.70/0.20</span></button>
       </div>
 
-      <div class="presets">
-        <button class="preset-btn glass-pre" data-sidebar="0.45" data-card="0.58">极透玻璃<span>0.45/0.58</span></button>
-        <button class="preset-btn glass-pre" data-sidebar="0.72" data-card="0.80">磨砂轻雾<span>0.72/0.80</span></button>
-        <button class="preset-btn glass-pre" data-sidebar="0.88" data-card="0.90">暗夜深邃<span>0.88/0.90</span></button>
-        <button class="preset-btn glass-pre" data-sidebar="0.96" data-card="0.98">纯净高对比<span>0.96/0.98</span></button>
-      </div>
-
-      <div class="divider"></div>
-
-      <div class="inline-row">
-        <span class="row-label">动态粒子特效（Chat）</span>
-        <select id="effectSelect">
-          <option value="auto">✨ 自动契合壁纸</option>
-          <option value="none">🚫 关闭粒子</option>
-          <option value="sakura">🌸 花瓣飘落</option>
-          <option value="rain">🌧️ 细雨雨丝</option>
-          <option value="glow">✨ 暖金霞光</option>
-          <option value="stars">🌠 星屑流星</option>
-          <option value="snow">❄️ 轻雪微雾</option>
-        </select>
-      </div>
-      <div class="row" id="effectOpRow">
-        <div class="row-head"><span class="row-label">粒子强度（Particle Opacity）</span><span class="row-val" id="val-effect">0.65</span></div>
-        <input id="sl-effect" type="range" min="0.05" max="1" step="0.05" value="0.65" />
-      </div>
-
-      <div class="inline-row">
-        <span class="row-label">代码高亮混搭（Syntax）</span>
-        <select id="syntaxSelect">
-          <option value="default">跟随主题默认</option>
-          <option value="catppuccin">Catppuccin</option>
-          <option value="tokyonight">Tokyo Night</option>
-          <option value="dracula">Dracula</option>
-          <option value="onedark">One Dark Pro</option>
-          <option value="everforest">Everforest</option>
-        </select>
-      </div>
-
-      <div class="inline-row">
-        <span class="row-label">主题主色微调（Accent）</span>
-        <div class="color-row">
-          <input id="accentPicker" type="color" value="#E06C65" />
-          <span class="row-val" id="val-accent">#E06C65</span>
+      <div class="row">
+        <div class="row-head"><span class="row-label">聊天页水平构图（每张壁纸独立记住）</span><span class="row-val" id="val-offset">50%</span></div>
+        <input id="sl-offset" type="range" min="0" max="100" step="5" value="50" />
+        <div class="presets" style="grid-template-columns:repeat(3,1fr);margin-top:5px;">
+          <button class="preset-btn off-pre" data-off="0">原图<span>0% 宽屏</span></button>
+          <button class="preset-btn off-pre" data-off="50">适中<span>50% 兼顾</span></button>
+          <button class="preset-btn off-pre" data-off="100">靠右人物<span>100% 分屏</span></button>
         </div>
       </div>
 
-      <div class="inline-row">
-        <span class="row-label">定时自动换肤</span>
-        <div style="display:flex;gap:5px;">
-          <select id="rotateMode" style="min-width:82px;">
-            <option value="off">关闭</option>
-            <option value="hourly">每小时</option>
-            <option value="daily">每天</option>
-          </select>
-          <select id="rotateSource" style="min-width:78px;">
-            <option value="all">全部</option>
-            <option value="favorites">仅收藏</option>
-          </select>
+      <details class="adv-fold" id="advFold">
+        <summary>
+          <span>🎛️ 高级微调与特效</span>
+          <span class="adv-sub"><span>毛玻璃 · 模糊 · 粒子 · 配色</span><span class="adv-arrow">▾</span></span>
+        </summary>
+        <div class="adv-body">
+          <div class="row" style="margin-top:6px;">
+            <div class="row-head"><span class="row-label">侧栏毛玻璃（Sidebar）</span><span class="row-val" id="val-sidebar">0.72</span></div>
+            <input id="sl-sidebar" type="range" min="0.20" max="1" step="0.01" value="0.72" />
+          </div>
+          <div class="row">
+            <div class="row-head"><span class="row-label">卡片毛玻璃（Card）</span><span class="row-val" id="val-card">0.80</span></div>
+            <input id="sl-card" type="range" min="0.20" max="1" step="0.01" value="0.80" />
+          </div>
+          <div class="presets">
+            <button class="preset-btn glass-pre" data-sidebar="0.45" data-card="0.58">极透玻璃<span>0.45/0.58</span></button>
+            <button class="preset-btn glass-pre" data-sidebar="0.72" data-card="0.80">磨砂轻雾<span>0.72/0.80</span></button>
+            <button class="preset-btn glass-pre" data-sidebar="0.88" data-card="0.90">暗夜深邃<span>0.88/0.90</span></button>
+            <button class="preset-btn glass-pre" data-sidebar="0.96" data-card="0.98">纯净高对比<span>0.96/0.98</span></button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="inline-row">
+            <span class="row-label">动态粒子特效（Chat）</span>
+            <select id="effectSelect">
+              <option value="auto">✨ 自动契合壁纸</option>
+              <option value="none">🚫 关闭粒子</option>
+              <option value="sakura">🌸 花瓣飘落</option>
+              <option value="rain">🌧️ 细雨雨丝</option>
+              <option value="glow">✨ 暖金霞光</option>
+              <option value="stars">🌠 星屑流星</option>
+              <option value="snow">❄️ 轻雪微雾</option>
+            </select>
+          </div>
+          <div class="row" id="effectOpRow">
+            <div class="row-head"><span class="row-label">粒子强度（Particle Opacity）</span><span class="row-val" id="val-effect">0.65</span></div>
+            <input id="sl-effect" type="range" min="0.05" max="1" step="0.05" value="0.65" />
+          </div>
+
+          <div class="inline-row">
+            <span class="row-label">文字护眼暗角（Vignette）</span>
+            <button id="vignetteBtn" class="pill-btn">🌑 已关闭</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <div class="row-head"><span class="row-label">聊天壁纸模糊度（Blur）</span><span class="row-val" id="val-blur">0px</span></div>
+            <input id="sl-blur" type="range" min="0" max="24" step="1" value="0" />
+          </div>
+          <div class="row">
+            <div class="row-head"><span class="row-label">画面亮度（Brightness）</span><span class="row-val" id="val-bright">100%</span></div>
+            <input id="sl-bright" type="range" min="0.50" max="1.30" step="0.05" value="1.00" />
+          </div>
+          <div class="row">
+            <div class="row-head"><span class="row-label">画面饱和度（Saturation）</span><span class="row-val" id="val-sat">100%</span></div>
+            <input id="sl-sat" type="range" min="0.00" max="1.50" step="0.05" value="1.00" />
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="inline-row">
+            <span class="row-label">代码高亮混搭（Syntax）</span>
+            <select id="syntaxSelect">
+              <option value="default">跟随主题默认</option>
+              <option value="catppuccin">Catppuccin</option>
+              <option value="tokyonight">Tokyo Night</option>
+              <option value="dracula">Dracula</option>
+              <option value="onedark">One Dark Pro</option>
+              <option value="everforest">Everforest</option>
+            </select>
+          </div>
+
+          <div class="inline-row">
+            <span class="row-label">主题主色微调（Accent）</span>
+            <div class="color-row">
+              <input id="accentPicker" type="color" value="#E06C65" />
+              <span class="row-val" id="val-accent">#E06C65</span>
+            </div>
+          </div>
+
+          <div class="inline-row">
+            <span class="row-label">定时自动换肤</span>
+            <div style="display:flex;gap:5px;">
+              <select id="rotateMode" style="min-width:82px;">
+                <option value="off">关闭</option>
+                <option value="hourly">每小时</option>
+                <option value="daily">每天</option>
+              </select>
+              <select id="rotateSource" style="min-width:78px;">
+                <option value="all">全部</option>
+                <option value="favorites">仅收藏</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="inline-row">
+            <span class="row-label" id="cacheInfoText" style="color:var(--muted);font-size:10.5px;">图像缓存：0 张</span>
+            <button id="clearCacheBtn" class="pill-btn" title="清理未使用的裁剪与模糊缓存">🧹 清理缓存</button>
+          </div>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 
@@ -596,8 +669,9 @@
   <div class="tab-panel" id="tab-cloud">
     <div class="card">
       <div class="card-title">
-        <span>社区图库（点击安装 · 拖动排序 · 右键举报）</span>
+        <span>社区图库（点击安装 · 拖动排序 · 右键更多）</span>
         <div style="display:flex;gap:4px;">
+          <a id="openCloudWebBtn" class="pill-btn" href="https://theme-studio-cloud.pages.dev" target="_blank" rel="noopener noreferrer" style="text-decoration:none;" title="在浏览器打开完整网页版社区图库">🌐 网页版 ↗</a>
           <button id="toggleCloudCfgBtn" class="pill-btn" title="配置图库源网址">⚙️ 源</button>
           <button id="cloudRefreshBtn" class="pill-btn">↻ 刷新</button>
         </div>
@@ -745,6 +819,7 @@
 
   <!-- CONTEXT MENU -->
   <div id="ctxMenu" class="ctx-menu">
+    <button class="ctx-item" data-action="preview">🔍 大图预览</button>
     <button class="ctx-item" data-action="apply">✨ 立即应用（首页+聊天）</button>
     <button class="ctx-item" data-action="only-home">🏠 仅设为首页壁纸</button>
     <button class="ctx-item" data-action="only-chat">💬 仅设为聊天页壁纸</button>
@@ -752,17 +827,39 @@
     <button class="ctx-item" data-action="img-light" id="ctxImgLight" style="display:none;">☀️ 使用亮调壁纸图</button>
     <div class="ctx-sep"></div>
     <button class="ctx-item" data-action="fav" id="ctxFavBtn">⭐ 收藏主题</button>
+    <button class="ctx-item" data-action="share-cloud">📤 分享到社区图库</button>
     <button class="ctx-item" data-action="rename">✏️ 重命名</button>
     <button class="ctx-item danger" data-action="del">🗑️ 删除主题</button>
   </div>
 
   <!-- CLOUD CONTEXT MENU -->
   <div id="cloudCtxMenu" class="ctx-menu">
+    <button class="ctx-item" data-cact="preview">🔍 大图预览</button>
     <button class="ctx-item" data-cact="install">⬇️ 下载并立即应用</button>
     <button class="ctx-item" data-cact="like" id="cloudCtxLikeBtn">❤️ 点赞主题</button>
     <button class="ctx-item" data-cact="copy-url">🔗 复制壁纸链接</button>
     <div class="ctx-sep"></div>
     <button class="ctx-item danger" data-cact="report">⚠️ 举报 / 申请下架</button>
+  </div>
+
+  <!-- IN-PAGE BIG PREVIEW MODAL -->
+  <div id="previewModal" class="mini-modal">
+    <div class="mini-modal-box" style="max-width:380px;">
+      <div class="mini-modal-title" id="previewModalTitle">🔍 大图预览</div>
+      <div id="previewStage" style="position:relative;height:210px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#141319;margin-bottom:10px;">
+        <img id="previewModalImg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.45;" alt="Preview" />
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 48%, rgba(12,11,16,0.12), rgba(12,11,16,0.68));"></div>
+        <div style="position:relative;z-index:2;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:6px;">
+          <div style="align-self:flex-end;background:rgba(255,255,255,0.12);backdrop-filter:blur(8px);padding:5px 9px;border-radius:8px;font-size:10.5px;">这套壁纸配文字清晰吗？</div>
+          <div style="background:rgba(20,18,26,0.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);padding:6px 9px;border-radius:8px;font-size:10.5px;color:#F2EFF6;">已开启护眼暗角模拟预览，确认满意后点下方立即应用。</div>
+        </div>
+      </div>
+      <div id="previewModalMeta" style="font-size:10.5px;color:var(--muted);margin-bottom:8px;"></div>
+      <div class="mini-modal-actions">
+        <button id="previewCloseBtn" class="pill-btn">关闭</button>
+        <button id="previewApplyBtn" class="pill-btn active">✨ 立即应用</button>
+      </div>
+    </div>
   </div>
 
   <!-- IN-PAGE CONFIRM MODAL (replaces blocked window.confirm) -->
@@ -820,6 +917,7 @@
   </div>
 
   <script>
+    let uiLang = localStorage.getItem('ts_lang') || ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en');
     const statusEl = document.getElementById('status');
     const wallGrid = document.getElementById('wallGrid');
     const catPills = document.getElementById('catPills');
@@ -956,6 +1054,37 @@
       const off = Number(st.chatFocusOffset) || 0;
       slOffset.value = off;
       valOffset.textContent = `${off}%`;
+      previewChatImg.style.objectPosition = 'right center';
+      const vigBtn = document.getElementById('vignetteBtn');
+      if (vigBtn) {
+        const vigOn = Boolean(st.chatVignette);
+        vigBtn.classList.toggle('active', vigOn);
+        vigBtn.textContent = vigOn ? (uiLang === 'en' ? '🌒 On' : '🌒 已开启') : (uiLang === 'en' ? '🌑 Off' : '🌑 已关闭');
+      }
+      const openCloudWebBtn = document.getElementById('openCloudWebBtn');
+      if (openCloudWebBtn && st.cloudUrl) openCloudWebBtn.href = st.cloudUrl;
+      const blurV = Number(st.chatBlur) || 0;
+      const brightV = Number(st.chatBrightness ?? 1);
+      const satV = Number(st.chatSaturation ?? 1);
+      const slBlur = document.getElementById('sl-blur');
+      const slBright = document.getElementById('sl-bright');
+      const slSat = document.getElementById('sl-sat');
+      if (slBlur) {
+        slBlur.value = blurV;
+        document.getElementById('val-blur').textContent = `${blurV}px`;
+        slBright.value = brightV;
+        document.getElementById('val-bright').textContent = `${Math.round(brightV * 100)}%`;
+        slSat.value = satV;
+        document.getElementById('val-sat').textContent = `${Math.round(satV * 100)}%`;
+        previewChatImg.style.filter = `blur(${Math.min(blurV * 0.4, 8)}px) brightness(${brightV}) saturate(${satV})`;
+      }
+      const cacheInfoText = document.getElementById('cacheInfoText');
+      if (cacheInfoText && catalog.cacheStats) {
+        const mb = (catalog.cacheStats.bytes / (1024 * 1024)).toFixed(2);
+        cacheInfoText.textContent = uiLang === 'en'
+          ? `Image cache: ${catalog.cacheStats.count} files (${mb} MB)`
+          : `图像缓存：${catalog.cacheStats.count} 张 (${mb} MB)`;
+      }
       if (s.primary) {
         accentPicker.value = s.primary;
         valAccent.textContent = s.primary.toUpperCase();
@@ -1209,7 +1338,13 @@
         ctxMenu.style.display = 'none';
         if (!ctxItem) return;
         const act = btn.dataset.action;
-        if (act === 'apply') activateTheme(ctxItem, 'auto', 'all');
+        if (act === 'preview') openBigPreview({
+          title: ctxItem.label,
+          imgSrc: ctxItem.img ? `/api/img?path=${encodeURIComponent(ctxItem.img)}` : '',
+          meta: `${ctxItem.category || ''} · ${ctxItem.mode || 'dark'}`,
+          onApply: () => activateTheme(ctxItem, 'auto', 'all'),
+        });
+        else if (act === 'apply') activateTheme(ctxItem, 'auto', 'all');
         else if (act === 'only-home') activateTheme(ctxItem, 'auto', 'home');
         else if (act === 'only-chat') activateTheme(ctxItem, 'auto', 'chat');
         else if (act === 'img-dark') activateTheme(ctxItem, 'dark', 'all');
@@ -1218,6 +1353,20 @@
           const res = await fetch('/api/favorite?token=' + encodeURIComponent(itemToken(ctxItem)));
           const data = await res.json();
           if (data.ok) { catalog = data; renderGrid(); setStatus(isFavItem(ctxItem) ? '已收藏 ★' : '已取消收藏', 'saved'); }
+        } else if (act === 'share-cloud') {
+          if (!ctxItem.img) { setStatus('纯色主题暂不支持直接投稿', 'err'); return; }
+          setStatus('正在准备投稿素材…');
+          const r = await fetch('/api/asset-dataurl?path=' + encodeURIComponent(ctxItem.img));
+          const d = await r.json();
+          if (!d.ok) { setStatus(d.error || '读取图片失败', 'err'); return; }
+          cloudUploadDataUrl = d.dataUrl;
+          cloudUploadFileName = d.fileName;
+          cloudLabel.value = ctxItem.label || '';
+          if (['二次元', '风景', '宠物', '赛博朋克'].includes(ctxItem.category)) cloudCat.value = ctxItem.category;
+          cloudMode.value = ctxItem.mode === 'light' ? 'light' : 'dark';
+          document.querySelector('[data-tab="cloud"]').click();
+          setTimeout(() => cloudUploadBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+          setStatus(`已载入「${ctxItem.label}」到社区投稿表单，勾选协议后即可提交 ✓`, 'saved');
         } else if (act === 'rename') {
           openRenameModal(ctxItem);
         } else if (act === 'del') deleteItem(ctxItem);
@@ -1265,15 +1414,95 @@
       });
     });
 
-    slOffset.addEventListener('input', () => {
-      const pct = Number(slOffset.value);
-      valOffset.textContent = `${pct}%`;
+    function setChatOffset(pct) {
+      const val = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      slOffset.value = val;
+      valOffset.textContent = `${val}%`;
       clearTimeout(offsetTimer);
       offsetTimer = setTimeout(async () => {
-        const res = await fetch('/api/chat-offset?offset=' + pct);
+        const res = await fetch('/api/chat-offset?offset=' + val);
         const data = await res.json();
-        if (data.ok) { catalog = data; renderControls(); setStatus(pct === 0 ? '已切回自动构图 ✓' : `偏移 ${pct}% ✓`, 'saved'); }
-      }, 140);
+        if (data.ok) { catalog = data; renderControls(); setStatus(val === 0 ? '已恢复完整原图 ✓' : `水平构图 ${val}% ✓`, 'saved'); }
+      }, 120);
+    }
+    slOffset.addEventListener('input', () => setChatOffset(slOffset.value));
+    document.querySelectorAll('.off-pre').forEach(btn => {
+      btn.addEventListener('click', () => setChatOffset(btn.dataset.off));
+    });
+
+    const vignetteBtn = document.getElementById('vignetteBtn');
+    vignetteBtn.addEventListener('click', async () => {
+      const next = !catalog.state?.chatVignette;
+      const res = await fetch('/api/vignette?enabled=' + (next ? '1' : '0'));
+      const data = await res.json();
+      if (data.ok) {
+        catalog = data;
+        renderControls();
+        setStatus(next ? '文字护眼暗角已开启 ✓' : '文字护眼暗角已关闭', 'saved');
+      }
+    });
+
+    // Blur / Brightness / Saturation controls
+    const slBlur = document.getElementById('sl-blur');
+    const slBright = document.getElementById('sl-bright');
+    const slSat = document.getElementById('sl-sat');
+    let imgFxTimer = null;
+    function scheduleImageFx() {
+      const b = Number(slBlur.value);
+      const br = Number(slBright.value);
+      const sa = Number(slSat.value);
+      document.getElementById('val-blur').textContent = `${b}px`;
+      document.getElementById('val-bright').textContent = `${Math.round(br * 100)}%`;
+      document.getElementById('val-sat').textContent = `${Math.round(sa * 100)}%`;
+      previewChatImg.style.filter = `blur(${Math.min(b * 0.4, 8)}px) brightness(${br}) saturate(${sa})`;
+      clearTimeout(imgFxTimer);
+      imgFxTimer = setTimeout(async () => {
+        setStatus('正在渲染画面效果…');
+        const res = await fetch(`/api/image-fx?blur=${b}&brightness=${br}&saturation=${sa}`);
+        const data = await res.json();
+        if (data.ok) { catalog = data; renderControls(); setStatus(`画面已更新（模糊 ${b}px）✓`, 'saved'); }
+      }, 180);
+    }
+    slBlur.addEventListener('input', scheduleImageFx);
+    slBright.addEventListener('input', scheduleImageFx);
+    slSat.addEventListener('input', scheduleImageFx);
+
+    // One-click Scene Presets
+    document.querySelectorAll('.scene-pre').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        setStatus('正在切换情景模式…');
+        const res = await fetch('/api/scene?scene=' + encodeURIComponent(btn.dataset.scene));
+        const data = await res.json();
+        if (data.ok) { catalog = data; renderAll(); setStatus('情景模式已应用 ✓', 'saved'); }
+      });
+    });
+
+    // Cache cleanup
+    document.getElementById('clearCacheBtn').addEventListener('click', async () => {
+      const res = await fetch('/api/cache-clear', { method: 'POST' });
+      const data = await res.json();
+      if (data.ok) { catalog = data; renderControls(); setStatus('缓存已清理 ✓', 'saved'); }
+    });
+
+    // High-res Preview Modal
+    const previewModal = document.getElementById('previewModal');
+    const previewModalTitle = document.getElementById('previewModalTitle');
+    const previewModalImg = document.getElementById('previewModalImg');
+    const previewModalMeta = document.getElementById('previewModalMeta');
+    const previewApplyBtn = document.getElementById('previewApplyBtn');
+    let previewAction = null;
+    function openBigPreview({ title, imgSrc, meta, onApply }) {
+      previewModalTitle.textContent = `🔍 ${title}`;
+      previewModalImg.src = imgSrc || '';
+      previewModalMeta.textContent = meta || '';
+      previewAction = onApply;
+      previewModal.classList.add('open');
+    }
+    document.getElementById('previewCloseBtn').addEventListener('click', () => previewModal.classList.remove('open'));
+    previewModal.addEventListener('click', (e) => { if (e.target === previewModal) previewModal.classList.remove('open'); });
+    previewApplyBtn.addEventListener('click', () => {
+      previewModal.classList.remove('open');
+      if (previewAction) previewAction();
     });
 
     accentPicker.addEventListener('input', () => {
@@ -1337,8 +1566,10 @@
     resetTuneBtn.addEventListener('click', async () => {
       sliders.home.value = 0.45; sliders.chat.value = 0.12;
       sliders.sidebar.value = 0.72; sliders.card.value = 0.80;
-      slOffset.value = 0;
-      await fetch('/api/chat-offset?offset=0');
+      slOffset.value = 50; slBlur.value = 0; slBright.value = 1; slSat.value = 1;
+      await fetch('/api/chat-offset?offset=50');
+      await fetch('/api/image-fx?blur=0&brightness=1&saturation=1');
+      await fetch('/api/vignette?enabled=0');
       scheduleTune();
     });
 
@@ -1669,12 +1900,25 @@
         card.innerHTML = `
           <img src="${item.imageUrl}" alt="${item.label}" loading="lazy" draggable="false" />
           ${owned ? '<span class="owned-badge">已拥有</span>' : ''}
+          <button class="wall-del" title="大图预览">🔍</button>
           <div class="wall-meta">
             <span>${item.label}</span>
             <span class="wall-tag">${isLiked ? '♥' : '♡'}${item.likes || 0}</span>
           </div>
         `;
-        card.addEventListener('click', () => installCloudItem(item));
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.wall-del')) return;
+          installCloudItem(item);
+        });
+        card.querySelector('.wall-del').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openBigPreview({
+            title: item.label,
+            imgSrc: item.imageUrl,
+            meta: `${item.category || ''} · by ${item.author || 'Anonymous'} · ♥${item.likes || 0}`,
+            onApply: () => installCloudItem(item),
+          });
+        });
         card.addEventListener('contextmenu', (e) => {
           e.preventDefault();
           cloudCtxItem = item;
@@ -1727,7 +1971,13 @@
         cloudCtxMenu.style.display = 'none';
         if (!cloudCtxItem) return;
         const act = btn.dataset.cact;
-        if (act === 'install') installCloudItem(cloudCtxItem);
+        if (act === 'preview') openBigPreview({
+          title: cloudCtxItem.label,
+          imgSrc: cloudCtxItem.imageUrl,
+          meta: `${cloudCtxItem.category || ''} · by ${cloudCtxItem.author || 'Anonymous'} · ♥${cloudCtxItem.likes || 0}`,
+          onApply: () => installCloudItem(cloudCtxItem),
+        });
+        else if (act === 'install') installCloudItem(cloudCtxItem);
         else if (act === 'like') toggleCloudLike(cloudCtxItem);
         else if (act === 'copy-url') {
           try { await navigator.clipboard.writeText(cloudCtxItem.imageUrl); setStatus('已复制壁纸链接 ✓', 'saved'); } catch {}
@@ -1823,16 +2073,7 @@
 
     document.querySelector('[data-tab="cloud"]').addEventListener('click', loadCloudGallery);
 
-    function pingPanel(open) {
-      const url = '/api/panel-ping?open=' + (open ? '1' : '0');
-      if (!open && navigator.sendBeacon) navigator.sendBeacon(url);
-      else fetch(url).catch(() => {});
-    }
-    pingPanel(true);
-    setInterval(() => { if (document.visibilityState === 'visible') pingPanel(true); }, 2500);
-    document.addEventListener('visibilitychange', () => pingPanel(document.visibilityState === 'visible'));
-    window.addEventListener('pagehide', () => pingPanel(false));
-    window.addEventListener('beforeunload', () => pingPanel(false));
+    // No background panel-ping rewrite — keeps sidebar toggling 100% instant & zero-flash
 
     async function checkUpdate(manual = false) {
       if (manual) setStatus('正在检查更新…');
@@ -1872,7 +2113,6 @@
 
     // Bilingual i18n (ZH / EN) — auto-detects host locale + 1-click toggle
     const langBtn = document.getElementById('langBtn');
-    let uiLang = localStorage.getItem('ts_lang') || ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en');
     const ZH_EN = {
       '加载中…': 'Loading…',
       '⬆️ 更新': '⬆️ Update',
@@ -2018,6 +2258,39 @@
       '社区源地址已保存 ✓': 'Community source saved ✓',
       '已创建并立即生效 ✓': 'Created & applied ✓',
       '已导入并立即生效 ✓': 'Imported & applied ✓',
+      '人物焦点位置（防挡脸）': 'Portrait Focal Point (No Face Clip)',
+      '自动': 'Auto',
+      '智能': 'Smart',
+      '靠左': 'Left',
+      '居中': 'Center',
+      '靠右': 'Right',
+      '文字护眼暗角（Vignette）': 'Readability Vignette',
+      '🌑 已关闭': '🌑 Off',
+      '🌒 已开启': '🌒 On',
+      '社区图库（点击安装 · 拖动排序 · 右键更多）': 'Community Gallery (Click · Drag · Right-Click)',
+      '🌐 网页版 ↗': '🌐 Web ↗',
+      '🔍 大图预览': '🔍 Big Preview',
+      '✨ 立即应用': '✨ Apply Now',
+      '🎯 深度写码': '🎯 Deep Code',
+      '8px模糊·暗角': '8px Blur·Scrim',
+      '🌸 氛围感': '🌸 Ambient',
+      '2px微虚·粒子': '2px Blur·FX',
+      '🖼️ 纯净赏图': '🖼️ Pure Art',
+      '清晰·高透': 'Sharp·Vivid',
+      '聊天壁纸模糊度（Blur）': 'Wallpaper Blur (Chat)',
+      '画面亮度（Brightness）': 'Brightness',
+      '画面饱和度（Saturation）': 'Saturation',
+      '🧹 清理缓存': '🧹 Clear Cache',
+      '📤 分享到社区图库': '📤 Share to Community',
+      '🎛️ 高级微调与特效': '🎛️ Advanced Tuning & FX',
+      '毛玻璃 · 模糊 · 粒子 · 配色': 'Glass · Blur · FX · Colors',
+      '聊天页水平构图（每张壁纸独立记住）': 'Chat Framing (Saved per Wallpaper)',
+      '原图': 'Original',
+      '0% 宽屏': '0% Wide',
+      '适中': 'Balanced',
+      '50% 兼顾': '50% Both',
+      '靠右人物': 'Right Focus',
+      '100% 分屏': '100% Split',
       '正在检查更新…': 'Checking for updates…',
     };
 
@@ -2089,6 +2362,12 @@
       localStorage.setItem('ts_lang', uiLang);
       applyI18n();
     });
+
+    const advFold = document.getElementById('advFold');
+    if (advFold) {
+      if (localStorage.getItem('ts_adv_open') === '1') advFold.open = true;
+      advFold.addEventListener('toggle', () => localStorage.setItem('ts_adv_open', advFold.open ? '1' : '0'));
+    }
 
     initStaticI18n();
     applyI18n();
