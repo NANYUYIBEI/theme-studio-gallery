@@ -1,10 +1,20 @@
-# Theme Studio for Antigravity 
+<p align="center">
+  <img src="plugin/assets/logo.png" width="128" height="128" alt="Theme Studio Logo" />
+</p>
 
-All-in-one Antigravity 主题换肤插件 + Cloudflare Pages 社区图库与审核后台（标准 Monorepo + GitHub Actions CI/CD）。
+<h1 align="center">Theme Studio for Antigravity</h1>
 
-- **在线社区图库（国内免代理直连）**：https://theme-studio-cloud.pages.dev
-- **最新版插件下载**：https://github.com/NANYUYIBEI/theme-studio-gallery/releases/latest
-- **审核与版权下架后台**：https://theme-studio-cloud.pages.dev/admin
+<p align="center">
+  All-in-one Antigravity 主题换肤插件 + Cloudflare Pages 社区图库与审核后台
+</p>
+
+<p align="center">
+  <a href="https://theme-studio-cloud.pages.dev">🌐 在线社区图库</a> ·
+  <a href="https://github.com/NANYUYIBEI/theme-studio-gallery/releases/latest">📦 下载最新版插件</a> ·
+  <a href="https://theme-studio-cloud.pages.dev/admin">🛡️ 审核后台</a>
+</p>
+
+---
 
 ## 目录结构
 
