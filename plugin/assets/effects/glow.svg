@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="g1">
+      <stop offset="0%" stop-color="#FFE6B3" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#F5B26B" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#F5B26B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2">
+      <stop offset="0%" stop-color="#FFD4A3" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#E88B68" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#E88B68" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .m { animation: rise ease-in-out infinite; opacity: 0; }
+    @keyframes rise {
+      0% { transform: translate(0, 60px) scale(0.75); opacity: 0; }
+      25% { opacity: 0.85; }
+      75% { opacity: 0.7; }
+      100% { transform: translate(24px, -260px) scale(1.15); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .m { animation: none !important; opacity: 0.45; }
+    }
+  </style>
+  <circle class="m" cx="120" cy="860" r="10" fill="url(#g1)" style="animation-duration:9.5s;animation-delay:-1s"/>
+  <circle class="m" cx="240" cy="720" r="6" fill="url(#g2)" style="animation-duration:11s;animation-delay:-4s"/>
+  <circle class="m" cx="380" cy="910" r="14" fill="url(#g1)" style="animation-duration:13s;animation-delay:-2s"/>
+  <circle class="m" cx="510" cy="640" r="7" fill="url(#g1)" style="animation-duration:10s;animation-delay:-6s"/>
+  <circle class="m" cx="650" cy="830" r="12" fill="url(#g2)" style="animation-duration:12s;animation-delay:-3.5s"/>
+  <circle class="m" cx="730" cy="540" r="8" fill="url(#g1)" style="animation-duration:9s;animation-delay:-7.5s"/>
+  <circle class="m" cx="180" cy="480" r="9" fill="url(#g2)" style="animation-duration:12.5s;animation-delay:-5s"/>
+  <circle class="m" cx="440" cy="410" r="6" fill="url(#g1)" style="animation-duration:8.5s;animation-delay:-2.5s"/>
+  <circle class="m" cx="590" cy="360" r="11" fill="url(#g1)" style="animation-duration:14s;animation-delay:-9s"/>
+  <circle class="m" cx="310" cy="290" r="8" fill="url(#g2)" style="animation-duration:11.5s;animation-delay:-6.8s"/>
+  <circle class="m" cx="680" cy="950" r="9" fill="url(#g1)" style="animation-duration:10.8s;animation-delay:-8.2s"/>
+</svg>

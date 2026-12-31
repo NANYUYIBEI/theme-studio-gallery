@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="sf">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="60%" stop-color="#E3EEFF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#E3EEFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .fl { animation: snowfall linear infinite; opacity: 0; }
+    @keyframes snowfall {
+      0% { transform: translate(0, -40px); opacity: 0; }
+      12% { opacity: 0.82; }
+      88% { opacity: 0.72; }
+      100% { transform: translate(36px, 1060px); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fl { animation: none !important; opacity: 0.4; }
+    }
+  </style>
+  <circle class="fl" cx="80" cy="0" r="4.5" fill="url(#sf)" style="animation-duration:13s;animation-delay:-1s"/>
+  <circle class="fl" cx="170" cy="0" r="3.0" fill="url(#sf)" style="animation-duration:16s;animation-delay:-5s"/>
+  <circle class="fl" cx="260" cy="0" r="5.2" fill="url(#sf)" style="animation-duration:11.5s;animation-delay:-8s"/>
+  <circle class="fl" cx="350" cy="0" r="3.5" fill="url(#sf)" style="animation-duration:14.5s;animation-delay:-3s"/>
+  <circle class="fl" cx="440" cy="0" r="4.8" fill="url(#sf)" style="animation-duration:12.5s;animation-delay:-9.5s"/>
+  <circle class="fl" cx="530" cy="0" r="3.2" fill="url(#sf)" style="animation-duration:17s;animation-delay:-2s"/>
+  <circle class="fl" cx="620" cy="0" r="5.0" fill="url(#sf)" style="animation-duration:11.8s;animation-delay:-6.5s"/>
+  <circle class="fl" cx="710" cy="0" r="3.6" fill="url(#sf)" style="animation-duration:15.2s;animation-delay:-11s"/>
+  <circle class="fl" cx="130" cy="0" r="4.0" fill="url(#sf)" style="animation-duration:14s;animation-delay:-7.2s"/>
+  <circle class="fl" cx="305" cy="0" r="2.8" fill="url(#sf)" style="animation-duration:18s;animation-delay:-4.4s"/>
+  <circle class="fl" cx="485" cy="0" r="4.2" fill="url(#sf)" style="animation-duration:13.2s;animation-delay:-12s"/>
+  <circle class="fl" cx="665" cy="0" r="3.4" fill="url(#sf)" style="animation-duration:16.4s;animation-delay:-1.8s"/>
+</svg>

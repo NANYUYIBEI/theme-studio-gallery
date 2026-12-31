@@ -80,6 +80,7 @@
       <!-- Simulated Antigravity Workspace Preview (like dreamskin.cc) -->
       <div class="mock-shell" id="mockShell">
         <img id="mockBg" class="mock-bg" alt="Preview" />
+        <img id="mockFx" class="mock-bg" style="z-index:1;display:none;" alt="Particle effect" />
         <div class="mock-sidebar" id="mockSidebar">
           <div class="mock-dots"><i></i><i></i><i></i></div>
           <div class="mock-nav-item active">＋ 新建对话</div>
@@ -101,8 +102,16 @@
           <button class="pill active" data-surface="home" id="pvHomeBtn">首页效果 (0.45)</button>
           <button class="pill" data-surface="chat" id="pvChatBtn">聊天页效果 (0.14)</button>
         </div>
+        <select id="pvEffect" title="预览粒子特效" style="padding:5px 9px;font-size:12px;">
+          <option value="none">🚫 无粒子</option>
+          <option value="sakura">🌸 花瓣飘落</option>
+          <option value="rain">🌧️ 细雨雨丝</option>
+          <option value="glow">✨ 暖金霞光</option>
+          <option value="stars">🌠 星屑流星</option>
+          <option value="snow">❄️ 轻雪微雾</option>
+        </select>
         <label class="op-slider">
-          <span>预览透明度</span>
+          <span>透明度</span>
           <input id="pvOpacity" type="range" min="0.05" max="1" step="0.01" value="0.45" />
           <code id="pvOpacityVal">0.45</code>
         </label>

@@ -9,7 +9,8 @@
     "background": "#161217",
     "lightBackground": "#FBF7F2",
     "file": "mikasa-dark.jpg",
-    "lightFile": "mikasa-light.jpg"
+    "lightFile": "mikasa-light.jpg",
+    "effect": "sakura"
   },
   {
     "id": "rei-sketch",
@@ -18,7 +19,8 @@
     "mode": "light",
     "primary": "#4F83C2",
     "background": "#FBF7EE",
-    "file": "rei-sketch.jpg"
+    "file": "rei-sketch.jpg",
+    "effect": "stars"
   },
   {
     "id": "asuka-sketch",
@@ -27,7 +29,8 @@
     "mode": "light",
     "primary": "#D97757",
     "background": "#FBF7EE",
-    "file": "asuka-sketch.jpg"
+    "file": "asuka-sketch.jpg",
+    "effect": "sakura"
   },
   {
     "id": "misty-fuji",
@@ -36,7 +39,8 @@
     "mode": "light",
     "primary": "#6B7DB3",
     "background": "#EDF0F7",
-    "file": "misty-fuji.jpg"
+    "file": "misty-fuji.jpg",
+    "effect": "snow"
   },
   {
     "id": "sunset-coast",
@@ -45,7 +49,8 @@
     "mode": "dark",
     "primary": "#E89373",
     "background": "#231B26",
-    "file": "sunset-coast.jpg"
+    "file": "sunset-coast.jpg",
+    "effect": "glow"
   },
   {
     "id": "bamboo-rain",
@@ -54,7 +59,8 @@
     "mode": "dark",
     "primary": "#6BA89E",
     "background": "#121C1B",
-    "file": "bamboo-rain.jpg"
+    "file": "bamboo-rain.jpg",
+    "effect": "rain"
   },
   {
     "id": "starlit-rooftop",
@@ -63,7 +69,8 @@
     "mode": "dark",
     "primary": "#8E9CF5",
     "background": "#111426",
-    "file": "starlit-rooftop.jpg"
+    "file": "starlit-rooftop.jpg",
+    "effect": "stars"
   },
   {
     "id": "sakura-breeze",
@@ -72,7 +79,8 @@
     "mode": "light",
     "primary": "#D4728A",
     "background": "#FAF4F4",
-    "file": "sakura-breeze.jpg"
+    "file": "sakura-breeze.jpg",
+    "effect": "sakura"
   },
   {
     "id": "sleeping-cat",
@@ -81,7 +89,8 @@
     "mode": "light",
     "primary": "#C97D4E",
     "background": "#F7F1E7",
-    "file": "sleeping-cat.jpg"
+    "file": "sleeping-cat.jpg",
+    "effect": "glow"
   },
   {
     "id": "corgi-meadow",
@@ -90,7 +99,8 @@
     "mode": "light",
     "primary": "#6C9A6E",
     "background": "#F3F1E8",
-    "file": "corgi-meadow.jpg"
+    "file": "corgi-meadow.jpg",
+    "effect": "glow"
   },
   {
     "id": "neon-rain",
@@ -99,7 +109,8 @@
     "mode": "dark",
     "primary": "#58C7E0",
     "background": "#101420",
-    "file": "neon-rain.jpg"
+    "file": "neon-rain.jpg",
+    "effect": "rain"
   },
   {
     "id": "synthwave-grid",
@@ -108,7 +119,8 @@
     "mode": "dark",
     "primary": "#C47BF0",
     "background": "#171124",
-    "file": "synthwave-grid.jpg"
+    "file": "synthwave-grid.jpg",
+    "effect": "stars"
   },
   {
     "id": "cyber-alley",
@@ -117,6 +129,7 @@
     "mode": "dark",
     "primary": "#E5A05D",
     "background": "#11151B",
-    "file": "cyber-alley.jpg"
+    "file": "cyber-alley.jpg",
+    "effect": "rain"
   }
 ]

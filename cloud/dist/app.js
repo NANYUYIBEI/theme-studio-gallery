@@ -9,6 +9,8 @@ const dTitle = document.getElementById('dTitle');
 const dMeta = document.getElementById('dMeta');
 const mockShell = document.getElementById('mockShell');
 const mockBg = document.getElementById('mockBg');
+const mockFx = document.getElementById('mockFx');
+const pvEffect = document.getElementById('pvEffect');
 const pvOpacity = document.getElementById('pvOpacity');
 const pvOpacityVal = document.getElementById('pvOpacityVal');
 const pvHomeBtn = document.getElementById('pvHomeBtn');
@@ -84,6 +86,28 @@ function renderGrid() {
   }
 }
 
+function guessEffect(item) {
+  const txt = `${item.label || ''} ${item.category || ''}`;
+  if (/雨|竹|霓虹|赛博|巷/.test(txt)) return 'rain';
+  if (/雪|富士/.test(txt)) return 'snow';
+  if (/星|合成波|绫波丽/.test(txt)) return 'stars';
+  if (/霞|海|猫|柯基|暮光/.test(txt)) return 'glow';
+  return 'sakura';
+}
+
+function setPreviewEffect(eff) {
+  pvEffect.value = eff;
+  if (!eff || eff === 'none') {
+    mockFx.style.display = 'none';
+  } else {
+    mockFx.src = `/effects/${eff}.svg`;
+    mockFx.style.opacity = '0.7';
+    mockFx.style.display = 'block';
+  }
+}
+
+pvEffect.addEventListener('change', () => setPreviewEffect(pvEffect.value));
+
 function openDetail(item) {
   currentItem = item;
   dTitle.textContent = item.label;
@@ -91,6 +115,7 @@ function openDetail(item) {
   mockShell.classList.toggle('light', item.mode === 'light');
   mockShell.style.background = item.background || (item.mode === 'light' ? '#F7F5F9' : '#14131A');
   mockBg.src = item.imageUrl;
+  setPreviewEffect(guessEffect(item));
   setPreviewOpacity(0.45);
   pvHomeBtn.classList.add('active');
   pvChatBtn.classList.remove('active');

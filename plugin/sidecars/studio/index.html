@@ -408,7 +408,7 @@
 </head>
 <body>
   <div class="header">
-    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.1.0</button></div>
+    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.2.0</button></div>
     <div class="header-actions">
       <button id="updateBtn" class="pill-btn active" style="display:none;" title="一键在线更新插件（保留你的自定义主题与收藏）">⬆️ 更新</button>
       <button id="focusBtn" class="pill-btn" title="专注模式：一键压淡壁纸，写代码更清晰">🎯 专注</button>
@@ -466,6 +466,7 @@
         </div>
         <div class="preview-card" id="previewChatBox">
           <img id="previewChatImg" class="preview-img" alt="Chat preview" />
+          <img id="previewEffectImg" class="preview-img" style="z-index:1;display:none;" alt="Effect preview" />
           <div id="previewChatEmpty" class="preview-empty" style="display:none;">纯色背景</div>
           <div class="preview-top">
             <span class="preview-label">Chat</span>
@@ -510,6 +511,23 @@
       </div>
 
       <div class="divider"></div>
+
+      <div class="inline-row">
+        <span class="row-label">动态粒子特效（Chat）</span>
+        <select id="effectSelect">
+          <option value="auto">✨ 自动契合壁纸</option>
+          <option value="none">🚫 关闭粒子</option>
+          <option value="sakura">🌸 花瓣飘落</option>
+          <option value="rain">🌧️ 细雨雨丝</option>
+          <option value="glow">✨ 暖金霞光</option>
+          <option value="stars">🌠 星屑流星</option>
+          <option value="snow">❄️ 轻雪微雾</option>
+        </select>
+      </div>
+      <div class="row" id="effectOpRow">
+        <div class="row-head"><span class="row-label">粒子强度（Particle Opacity）</span><span class="row-val" id="val-effect">0.65</span></div>
+        <input id="sl-effect" type="range" min="0.05" max="1" step="0.05" value="0.65" />
+      </div>
 
       <div class="inline-row">
         <span class="row-label">代码高亮混搭（Syntax）</span>
@@ -612,7 +630,7 @@
       <div id="dropzone" class="dropzone">
         <img id="uploadPreview" style="display:none;" alt="Preview" />
         <div class="drop-title" id="dropTitle">点击或拖入图片</div>
-        <div class="drop-sub">PNG / JPG / WebP（≤ 4MB）或 SVG（≤ 512KB）</div>
+        <div class="drop-sub">PNG / JPG / 动态 WebP（≤ 4MB）或动态 SVG（≤ 512KB）</div>
         <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;" />
       </div>
       <div class="field">
@@ -709,6 +727,11 @@
     const previewChatBox = document.getElementById('previewChatBox');
     const previewHomeImg = document.getElementById('previewHomeImg');
     const previewChatImg = document.getElementById('previewChatImg');
+    const previewEffectImg = document.getElementById('previewEffectImg');
+    const effectSelect = document.getElementById('effectSelect');
+    const slEffect = document.getElementById('sl-effect');
+    const valEffect = document.getElementById('val-effect');
+    const effectOpRow = document.getElementById('effectOpRow');
     const previewHomeEmpty = document.getElementById('previewHomeEmpty');
     const previewChatEmpty = document.getElementById('previewChatEmpty');
     const slOffset = document.getElementById('sl-offset');
@@ -801,6 +824,18 @@
       focusBtn.classList.toggle('active', Boolean(st.focusMode));
       undoBtn.disabled = !catalog.canUndo;
       syntaxSelect.value = st.syntaxPreset || 'default';
+      effectSelect.value = st.particleEffect || 'auto';
+      const effOp = st.particleOpacity ?? 0.65;
+      slEffect.value = effOp;
+      valEffect.textContent = fmt(effOp);
+      effectOpRow.style.opacity = effectSelect.value === 'none' ? '0.4' : '1';
+      if (s.effectImg) {
+        previewEffectImg.src = `/api/img?path=${encodeURIComponent(s.effectImg)}`;
+        previewEffectImg.style.opacity = s.effectOpacity ?? effOp;
+        previewEffectImg.style.display = 'block';
+      } else {
+        previewEffectImg.style.display = 'none';
+      }
       rotateMode.value = st.autoRotate || 'off';
       rotateSource.value = st.rotateSource || 'all';
       const off = Number(st.chatFocusOffset) || 0;
@@ -1122,6 +1157,24 @@
         const data = await res.json();
         if (data.ok) { catalog = data; setStatus(`主色已更新 ${hex} ✓`, 'saved'); }
       }, 120);
+    });
+
+    let effectTimer = null;
+    async function saveEffect() {
+      const res = await fetch(`/api/effect?effect=${encodeURIComponent(effectSelect.value)}&opacity=${slEffect.value}`);
+      const data = await res.json();
+      if (data.ok) {
+        catalog = data;
+        renderControls();
+        setStatus(`粒子特效：${effectSelect.options[effectSelect.selectedIndex].text} ✓`, 'saved');
+      }
+    }
+    effectSelect.addEventListener('change', saveEffect);
+    slEffect.addEventListener('input', () => {
+      valEffect.textContent = fmt(slEffect.value);
+      previewEffectImg.style.opacity = slEffect.value;
+      clearTimeout(effectTimer);
+      effectTimer = setTimeout(saveEffect, 120);
     });
 
     syntaxSelect.addEventListener('change', async () => {

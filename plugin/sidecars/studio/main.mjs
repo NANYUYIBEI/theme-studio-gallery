@@ -38,6 +38,9 @@ const MAX_RASTER_BYTES = 4 * 1024 * 1024;
 const MAX_SVG_BYTES = 512 * 1024;
 const UPDATE_REPO = 'NANYUYIBEI/theme-studio-gallery';
 const UPDATE_BRANCH = 'main';
+const VALID_EFFECTS = new Set(['auto', 'none', 'sakura', 'rain', 'glow', 'stars', 'snow']);
+const EFFECTS_DIR = join(ASSETS_DIR, 'effects');
+mkdirSync(EFFECTS_DIR, { recursive: true });
 
 const MIME_BY_EXT = {
   '.jpg': 'image/jpeg',
@@ -282,6 +285,8 @@ function readState() {
     rotateSource: 'all',
     lastRotateAt: Date.now(),
     cloudUrl: 'https://theme-studio-cloud.pages.dev',
+    particleEffect: 'auto',
+    particleOpacity: 0.65,
   };
   try {
     if (existsSync(STATE_FILE)) {
@@ -306,18 +311,46 @@ function readSlot(mode) {
   return { id: `studio-${mode}`, label: 'Theme Studio', mode, seeds: pal.seeds, syntax: pal.syntax };
 }
 
+function resolveActiveEffect(state) {
+  const pref = state.particleEffect || 'auto';
+  if (pref === 'none') return null;
+  if (pref !== 'auto' && VALID_EFFECTS.has(pref)) return pref;
+  // Auto-match based on active preset
+  const active = String(state.activeDark || '');
+  if (active.startsWith('preset:')) {
+    const pid = active.slice('preset:'.length);
+    const p = loadPresets().find((x) => x.id === pid);
+    if (p?.effect && VALID_EFFECTS.has(p.effect)) return p.effect;
+  }
+  return 'sakura';
+}
+
 function writeSlot(mode, themeObj) {
   const state = readState();
   const syntaxOverride =
     state.syntaxPreset && state.syntaxPreset !== 'default' && SYNTAX_PRESETS[state.syntaxPreset]
       ? SYNTAX_PRESETS[state.syntaxPreset][mode]
       : null;
+
+  const nextWallpapers = themeObj.wallpapers ? { ...themeObj.wallpapers } : {};
+  const eff = state.focusMode ? null : resolveActiveEffect(state);
+  if (eff && existsSync(join(EFFECTS_DIR, `${eff}.svg`))) {
+    nextWallpapers.chatColumn = {
+      src: `assets/effects/${eff}.svg`,
+      rendering: 'auto',
+      opacity: clamp(state.particleOpacity, 0.05, 1, 0.65),
+    };
+  } else {
+    delete nextWallpapers.chatColumn;
+  }
+
   const out = {
     ...themeObj,
     id: `studio-${mode}`,
     label: 'Theme Studio',
     mode,
     ...(syntaxOverride ? { syntax: syntaxOverride } : {}),
+    ...(Object.keys(nextWallpapers).length > 0 ? { wallpapers: nextWallpapers } : {}),
   };
   writeFileSync(slotPath(mode), `${JSON.stringify(out, null, 2)}\n`, 'utf-8');
 }
@@ -563,6 +596,8 @@ function getCatalogResponse() {
     hasChat: Boolean(slot.wallpapers?.chat?.src),
     homeImg: slot.wallpapers?.home?.src || '',
     chatImg: slot.wallpapers?.chat?.src || '',
+    effectImg: slot.wallpapers?.chatColumn?.src || '',
+    effectOpacity: slot.wallpapers?.chatColumn?.opacity ?? 0.65,
     home: slot.wallpapers?.home?.opacity ?? 0.45,
     chat: slot.wallpapers?.chat?.opacity ?? 0.12,
     sidebar: getAlpha(slot.seeds?.sidebar, 0.72),
@@ -1260,6 +1295,25 @@ async function fetchRepoFile(relPath) {
   throw new Error(`拉取 ${relPath} 失败（${lastErr}）`);
 }
 
+app.api('/api/effect', (data) => {
+  try {
+    const state = readState();
+    if (data?.effect && VALID_EFFECTS.has(data.effect)) {
+      state.particleEffect = data.effect;
+    }
+    if (data?.opacity !== undefined) {
+      state.particleOpacity = clamp(data.opacity, 0.05, 1, 0.65);
+    }
+    writeState(state);
+    for (const m of ['dark', 'light']) {
+      writeSlot(m, readSlot(m));
+    }
+    return getCatalogResponse();
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}, 'GET');
+
 app.api('/api/check-update', async () => {
   const currentVersion = getLocalVersion();
   try {
@@ -1292,6 +1346,11 @@ app.api('/api/perform-update', async () => {
       ['plugin/sidecars/studio/index.html', join(__dirname, 'index.html')],
       ['plugin/sidecars/studio/sidecar.json', join(__dirname, 'sidecar.json')],
       ['plugin/assets/presets/presets.json', join(PRESETS_DIR, 'presets.json')],
+      ['plugin/assets/effects/sakura.svg', join(EFFECTS_DIR, 'sakura.svg')],
+      ['plugin/assets/effects/rain.svg', join(EFFECTS_DIR, 'rain.svg')],
+      ['plugin/assets/effects/glow.svg', join(EFFECTS_DIR, 'glow.svg')],
+      ['plugin/assets/effects/stars.svg', join(EFFECTS_DIR, 'stars.svg')],
+      ['plugin/assets/effects/snow.svg', join(EFFECTS_DIR, 'snow.svg')],
     ];
 
     const downloads = [];
