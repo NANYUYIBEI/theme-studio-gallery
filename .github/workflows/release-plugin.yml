@@ -1,0 +1,62 @@
+name: Release Theme Studio Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release version tag (e.g. v2.2.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate plugin JS & JSON
+        run: |
+          node --check plugin/sidecars/studio/main.mjs
+          python3 -c '
+          import json, pathlib
+          root = pathlib.Path("plugin")
+          for p in [
+              root/"plugin.json",
+              root/"sidecars/studio/sidecar.json",
+              root/"themes/studio-dark.json",
+              root/"themes/studio-light.json",
+              root/"assets/presets/presets.json",
+          ]:
+              json.loads(p.read_text())
+              print("Valid JSON:", p)
+          '
+
+      - name: Package clean release ZIP
+        env:
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p build/theme-studio
+          cp -R plugin/* build/theme-studio/
+          rm -rf build/theme-studio/assets/.chat-crops
+          find build/theme-studio -name ".DS_Store" -delete
+          cd build && zip -rq "../theme-studio-${TAG_NAME}.zip" theme-studio
+          ls -lh "../theme-studio-${TAG_NAME}.zip"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Theme Studio ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: theme-studio-*.zip
