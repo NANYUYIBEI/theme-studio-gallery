@@ -1,0 +1,35 @@
+name: Deploy Cloud Gallery to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'cloud/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate Worker & Frontend JS
+        run: |
+          cp cloud/src/index.js cloud/dist/_worker.js
+          node --check cloud/dist/_worker.js
+          node --check cloud/dist/app.js
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloud
+          command: pages deploy dist --project-name=theme-studio-cloud --branch=main
