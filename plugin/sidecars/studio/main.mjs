@@ -36,6 +36,8 @@ const undoStack = []; // in-memory history of last 12 switches
 const SAFE_NAME_RE = /^[A-Za-z0-9._-]+$/;
 const MAX_RASTER_BYTES = 4 * 1024 * 1024;
 const MAX_SVG_BYTES = 512 * 1024;
+const UPDATE_REPO = 'NANYUYIBEI/theme-studio-gallery';
+const UPDATE_BRANCH = 'main';
 
 const MIME_BY_EXT = {
   '.jpg': 'image/jpeg',
@@ -1213,6 +1215,118 @@ app.api('/api/cloud-install', async (rawData) => {
     writeFileSync(join(LIBRARY_DIR, `${id}.json`), `${JSON.stringify(obj, null, 2)}\n`, 'utf-8');
     activateItem('library', id, 'auto', 'all', true);
     return { ...getCatalogResponse(), createdId: id };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}, 'POST');
+
+function getLocalVersion() {
+  try {
+    const p = JSON.parse(readFileSync(join(STUDIO_DIR, 'plugin.json'), 'utf-8'));
+    return String(p.version || '2.0.0').replace(/^v/, '');
+  } catch {
+    return '2.0.0';
+  }
+}
+
+function isNewerVersion(remote, local) {
+  const pa = String(remote || '0').replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(local || '0').replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const a = pa[i] || 0;
+    const b = pb[i] || 0;
+    if (a > b) return true;
+    if (a < b) return false;
+  }
+  return false;
+}
+
+async function fetchRepoFile(relPath) {
+  const bust = `?t=${Date.now()}`;
+  const urls = [
+    `https://cdn.jsdelivr.net/gh/${UPDATE_REPO}@${UPDATE_BRANCH}/${relPath}${bust}`,
+    `https://raw.githubusercontent.com/${UPDATE_REPO}/${UPDATE_BRANCH}/${relPath}${bust}`,
+  ];
+  let lastErr = 'network error';
+  for (const u of urls) {
+    try {
+      const resp = await fetch(u, { headers: { 'User-Agent': 'theme-studio-updater' } });
+      if (resp.ok) return Buffer.from(await resp.arrayBuffer());
+      lastErr = `HTTP ${resp.status}`;
+    } catch (e) {
+      lastErr = String(e?.message || e);
+    }
+  }
+  throw new Error(`拉取 ${relPath} 失败（${lastErr}）`);
+}
+
+app.api('/api/check-update', async () => {
+  const currentVersion = getLocalVersion();
+  try {
+    const raw = (await fetchRepoFile('plugin/plugin.json')).toString('utf-8');
+    const remoteMeta = JSON.parse(raw);
+    const latestVersion = String(remoteMeta.version || currentVersion).replace(/^v/, '');
+    return {
+      ok: true,
+      currentVersion,
+      latestVersion,
+      hasUpdate: isNewerVersion(latestVersion, currentVersion),
+      releaseUrl: `https://github.com/${UPDATE_REPO}/releases`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      currentVersion,
+      latestVersion: currentVersion,
+      hasUpdate: false,
+      error: String(err?.message || err),
+    };
+  }
+}, 'GET');
+
+app.api('/api/perform-update', async () => {
+  try {
+    const coreFiles = [
+      ['plugin/plugin.json', join(STUDIO_DIR, 'plugin.json')],
+      ['plugin/sidecars/studio/main.mjs', join(__dirname, 'main.mjs')],
+      ['plugin/sidecars/studio/index.html', join(__dirname, 'index.html')],
+      ['plugin/sidecars/studio/sidecar.json', join(__dirname, 'sidecar.json')],
+      ['plugin/assets/presets/presets.json', join(PRESETS_DIR, 'presets.json')],
+    ];
+
+    const downloads = [];
+    for (const [remoteRel, localAbs] of coreFiles) {
+      const buf = await fetchRepoFile(remoteRel);
+      downloads.push([localAbs, buf]);
+    }
+
+    // Download any newly added preset images without touching user library/
+    const newPresetsBuf = downloads[downloads.length - 1][1];
+    try {
+      const remotePresets = JSON.parse(newPresetsBuf.toString('utf-8'));
+      const imgNames = new Set();
+      for (const p of remotePresets) {
+        if (p.file) imgNames.add(p.file);
+        if (p.lightFile) imgNames.add(p.lightFile);
+      }
+      for (const name of imgNames) {
+        if (!SAFE_NAME_RE.test(name)) continue;
+        const dest = join(PRESETS_DIR, name);
+        if (!existsSync(dest)) {
+          const imgBuf = await fetchRepoFile(`plugin/assets/presets/${name}`);
+          writeFileSync(dest, imgBuf);
+        }
+      }
+    } catch {}
+
+    for (const [localAbs, buf] of downloads) {
+      writeFileSync(localAbs, buf);
+    }
+
+    const updatedTo = getLocalVersion();
+    // Restart sidecar cleanly after response flushes (restart_policy: always)
+    setTimeout(() => process.exit(0), 450);
+    return { ok: true, updatedTo, restarting: true };
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
   }

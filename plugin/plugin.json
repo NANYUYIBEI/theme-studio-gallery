@@ -1,4 +1,5 @@
 {
   "name": "theme-studio",
-  "description": "All-in-one Antigravity Theme Studio: bundle up to 32 themes (includes Mikasa Camellia), live wallpaper & glass opacity tuner, image-to-theme upload, JSON import, and one-click Light/Dark converter."
+  "version": "2.1.0",
+  "description": "All-in-one Antigravity Theme Studio: live wallpaper & glass opacity tuner, 13 built-in wallpapers, auto side-pane framing, syntax mixer, focus mode, community gallery, and 1-click OTA updates."
 }

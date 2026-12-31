@@ -408,8 +408,9 @@
 </head>
 <body>
   <div class="header">
-    <div class="title"><span class="dot"></span>Theme Studio</div>
+    <div class="title"><span class="dot"></span>Theme Studio <span id="verTag" style="font-size:10px;font-weight:500;color:var(--muted);">v2.1.0</span></div>
     <div class="header-actions">
+      <button id="updateBtn" class="pill-btn active" style="display:none;" title="一键在线更新插件（保留你的自定义主题与收藏）">⬆️ 更新</button>
       <button id="focusBtn" class="pill-btn" title="专注模式：一键压淡壁纸，写代码更清晰">🎯 专注</button>
       <button id="undoBtn" class="pill-btn" title="撤销上一次切换" disabled>↩ 撤销</button>
     </div>
@@ -691,6 +692,8 @@
     const catPills = document.getElementById('catPills');
     const focusBtn = document.getElementById('focusBtn');
     const undoBtn = document.getElementById('undoBtn');
+    const updateBtn = document.getElementById('updateBtn');
+    const verTag = document.getElementById('verTag');
     const exportBtn = document.getElementById('exportBtn');
     const resetTuneBtn = document.getElementById('resetTuneBtn');
     const clearChatBtn = document.getElementById('clearChatBtn');
@@ -1442,7 +1445,36 @@
     window.addEventListener('pagehide', () => pingPanel(false));
     window.addEventListener('beforeunload', () => pingPanel(false));
 
+    async function checkUpdate() {
+      try {
+        const res = await fetch('/api/check-update');
+        const data = await res.json();
+        if (data.currentVersion) verTag.textContent = 'v' + data.currentVersion;
+        if (data.ok && data.hasUpdate) {
+          updateBtn.textContent = `⬆️ v${data.latestVersion}`;
+          updateBtn.style.display = 'inline-block';
+        }
+      } catch {}
+    }
+
+    updateBtn.addEventListener('click', async () => {
+      if (!confirm(`发现新版本，是否一键在线更新？（你的个人主题、收藏和配置会完整保留）`)) return;
+      updateBtn.disabled = true;
+      setStatus('正在从 GitHub 拉取最新版…');
+      try {
+        const res = await fetch('/api/perform-update', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || '更新失败');
+        setStatus(`已升级至 v${data.updatedTo}，正在重启面板…`, 'saved');
+        setTimeout(() => location.reload(), 1800);
+      } catch (e) {
+        updateBtn.disabled = false;
+        setStatus(e.message || '更新失败', 'err');
+      }
+    });
+
     loadCatalog();
+    checkUpdate();
   </script>
 </body>
 </html>
