@@ -423,39 +423,38 @@ loadGallery();
     '提交审核并发布': 'Submit & Publish',
   };
 
-  let lock = false;
+  const staticTextPairs = [];
+  const staticPhPairs = [];
+  const staticOptPairs = [];
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const p = n.parentElement;
+    if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.tagName === 'OPTION') continue;
+    const trimmed = n.nodeValue.trim();
+    if (trimmed && ZH_EN[trimmed]) staticTextPairs.push({ node: n, zh: trimmed, en: ZH_EN[trimmed] });
+  }
+  document.querySelectorAll('input[placeholder]').forEach(el => {
+    const ph = el.getAttribute('placeholder') || '';
+    if (ZH_EN[ph]) staticPhPairs.push({ el, zh: ph, en: ZH_EN[ph] });
+  });
+  document.querySelectorAll('option').forEach(opt => {
+    const txt = opt.textContent.trim();
+    if (ZH_EN[txt]) staticOptPairs.push({ opt, zh: txt, en: ZH_EN[txt] });
+  });
+
   function apply() {
-    if (lock) return;
-    lock = true;
-    try {
-      document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
-      langBtn.textContent = uiLang === 'en' ? '中' : 'EN';
-      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      let n;
-      while ((n = w.nextNode())) {
-        const p = n.parentElement;
-        if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
-        const raw = n.nodeValue;
-        const trimmed = raw.trim();
-        if (!trimmed) continue;
-        if (!n._zh && ZH_EN[trimmed]) n._zh = trimmed;
-        if (n._zh) {
-          const t = uiLang === 'en' ? ZH_EN[n._zh] : n._zh;
-          if (trimmed !== t) n.nodeValue = raw.replace(trimmed, t);
-        }
-      }
-      document.querySelectorAll('input[placeholder]').forEach(el => {
-        const ph = el.getAttribute('placeholder') || '';
-        if (!el.dataset.zhPh && ZH_EN[ph]) el.dataset.zhPh = ph;
-        if (el.dataset.zhPh) el.setAttribute('placeholder', uiLang === 'en' ? ZH_EN[el.dataset.zhPh] : el.dataset.zhPh);
-      });
-      document.querySelectorAll('option').forEach(opt => {
-        const txt = opt.textContent.trim();
-        if (!opt.dataset.zhTxt && ZH_EN[txt]) opt.dataset.zhTxt = txt;
-        if (opt.dataset.zhTxt) opt.textContent = uiLang === 'en' ? ZH_EN[opt.dataset.zhTxt] : opt.dataset.zhTxt;
-      });
-    } finally {
-      lock = false;
+    document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
+    langBtn.textContent = uiLang === 'en' ? '中' : 'EN';
+    for (const item of staticTextPairs) {
+      const t = uiLang === 'en' ? item.en : item.zh;
+      if (item.node.nodeValue.trim() !== t) item.node.nodeValue = t;
+    }
+    for (const item of staticPhPairs) {
+      item.el.setAttribute('placeholder', uiLang === 'en' ? item.en : item.zh);
+    }
+    for (const item of staticOptPairs) {
+      item.opt.textContent = uiLang === 'en' ? item.en : item.zh;
     }
   }
 
@@ -464,6 +463,5 @@ loadGallery();
     localStorage.setItem('ts_lang', uiLang);
     apply();
   });
-  new MutationObserver(() => { if (uiLang === 'en') apply(); }).observe(document.body, { childList: true, subtree: true });
   apply();
 })();
