@@ -433,9 +433,10 @@
 </head>
 <body>
   <div class="header">
-    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.3.0</button></div>
+    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.4.0</button></div>
     <div class="header-actions">
       <button id="updateBtn" class="pill-btn active" style="display:none;" title="一键在线更新插件（保留你的自定义主题与收藏）">⬆️ 更新</button>
+      <button id="langBtn" class="pill-btn" title="Switch Language / 切换语言">EN</button>
       <button id="focusBtn" class="pill-btn" title="专注模式：一键压淡壁纸，写代码更清晰">🎯 专注</button>
       <button id="undoBtn" class="pill-btn" title="撤销上一次切换" disabled>↩ 撤销</button>
     </div>
@@ -1869,8 +1870,204 @@
       }
     });
 
+    // Bilingual i18n (ZH / EN) — auto-detects host locale + 1-click toggle
+    const langBtn = document.getElementById('langBtn');
+    let uiLang = localStorage.getItem('ts_lang') || ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+    const ZH_EN = {
+      '加载中…': 'Loading…',
+      '⬆️ 更新': '⬆️ Update',
+      '🎯 专注': '🎯 Focus',
+      '↩ 撤销': '↩ Undo',
+      '主题与调节': 'Themes & Tune',
+      '🌐 社区图库': '🌐 Community',
+      '上传 / 导入': 'Upload / Import',
+      '👋 首次使用只需 1 步绑定': '👋 1-Step First-Time Setup',
+      '知道了': 'Got it',
+      '一键切换主题': 'Quick Theme Switcher',
+      '点击换肤 · 拖动排序 · 右键更多': 'Click apply · Drag sort · Right-click menu',
+      '搜索主题名称…': 'Search themes…',
+      '🎲 随机': '🎲 Random',
+      '全部': 'All',
+      '★ 收藏': '★ Favorites',
+      '二次元': 'Anime',
+      '风景': 'Scenery',
+      '宠物': 'Pets',
+      '赛博朋克': 'Cyberpunk',
+      '我的': 'Mine',
+      '当前': 'Active',
+      '深色': 'Dark',
+      '浅色': 'Light',
+      '已拥有': 'Owned',
+      '↺ 恢复已删默认主题': '↺ Restore Deleted Presets',
+      '实时调节 & 材质': 'Live Tuning & Glass',
+      '📤 导出': '📤 Export',
+      '↺ 重置': '↺ Reset',
+      '无壁纸': 'No wallpaper',
+      '纯色背景': 'Solid background',
+      '清空': 'Clear',
+      '首页壁纸（Home）': 'Home Wallpaper Opacity',
+      '聊天页壁纸（Chat）': 'Chat Wallpaper Opacity',
+      '侧栏毛玻璃（Sidebar）': 'Sidebar Glass Opacity',
+      '卡片毛玻璃（Card）': 'Card Glass Opacity',
+      '聊天页偏移（0% 开栏居中 / 关栏靠右）': 'Chat Focal Offset (0% Auto)',
+      '极淡': 'Subtle',
+      '柔和': 'Soft',
+      '均衡': 'Balanced',
+      '清晰': 'Vivid',
+      '极透玻璃': 'Ultra Glass',
+      '磨砂轻雾': 'Frosted',
+      '暗夜深邃': 'Deep Dark',
+      '纯净高对比': 'High Contrast',
+      '动态粒子特效（Chat）': 'Particle Overlay (Chat)',
+      '✨ 自动契合壁纸': '✨ Auto Match',
+      '🚫 关闭粒子': '🚫 Off',
+      '🌸 花瓣飘落': '🌸 Sakura Petals',
+      '🌧️ 细雨雨丝': '🌧️ Soft Rain',
+      '✨ 暖金霞光': '✨ Warm Glow',
+      '🌠 星屑流星': '🌠 Starlight',
+      '❄️ 轻雪微雾': '❄️ Gentle Snow',
+      '粒子强度（Particle Opacity）': 'Particle Opacity',
+      '代码高亮混搭（Syntax）': 'Syntax Highlighting',
+      '跟随主题默认': 'Theme Default',
+      '主题主色微调（Accent）': 'Accent Color',
+      '定时自动换肤': 'Auto-Rotate',
+      '关闭': 'Off',
+      '每小时': 'Hourly',
+      '每天': 'Daily',
+      '仅收藏': 'Favorites',
+      '社区图库（点击安装 · 拖动排序 · 右键举报）': 'Community Gallery (Click · Drag · Right-Click)',
+      '⚙️ 源': '⚙️ Source',
+      '↻ 刷新': '↻ Refresh',
+      '保存': 'Save',
+      '搜索社区主题 / 作者…': 'Search community themes / authors…',
+      '最新发布': 'Newest',
+      '最多点赞': 'Most Liked',
+      '最多应用': 'Most Applied',
+      '正在连接社区图库…': 'Connecting to community gallery…',
+      '正在拉取社区图库…': 'Loading community gallery…',
+      '该分类/关键词暂无匹配主题': 'No matching themes found',
+      '社区图库暂时为空，欢迎投出第一份作品！': 'Gallery is empty — share the first theme!',
+      '投稿分享到社区（需先连接社区源）': 'Submit to Community Gallery',
+      '主壁纸（深色/默认，PNG / JPG / 动态 WebP ≤ 4MB）': 'Main Wallpaper (Dark/Default, PNG/JPG/WebP ≤ 4MB)',
+      '浅色配套壁纸（可选，上传两张即深/浅双图组合包）': 'Light Companion Wallpaper (Optional, Dual Pack)',
+      '主题名称 & 作者昵称': 'Theme Name & Author',
+      '主题名': 'Theme name',
+      '作者昵称': 'Author',
+      '分类 & 模式': 'Category & Mode',
+      '我确认上传素材不含违法/违规内容，仅供个人桌面美化交流，版权责任由上传者自负。': 'I confirm this upload is lawful and for personal desktop customization; uploader bears copyright responsibility.',
+      '提交投稿到社区': 'Submit to Community',
+      '上传壁纸（自动取色并立即应用）': 'Upload Wallpaper (Auto-Accent & Apply)',
+      '点击或拖入图片': 'Click or Drop Image Here',
+      'PNG / JPG / 动态 WebP（≤ 4MB）或动态 SVG（≤ 512KB）': 'PNG / JPG / Animated WebP (≤ 4MB) or SVG (≤ 512KB)',
+      '🎞️ GIF 转动态 WebP ↗': '🎞️ GIF → Animated WebP ↗',
+      '🎬 MP4 转动态 WebP ↗': '🎬 MP4 → Animated WebP ↗',
+      '主题名称': 'Theme Name',
+      '例如：Midnight Sakura': 'e.g. Midnight Sakura',
+      '归属分类（可选择或新建）': 'Category',
+      '+ 自定义分类…': '+ Custom category…',
+      '输入新分类名': 'New category name',
+      '基准模式 & 主色（上传后自动取色）': 'Base Mode & Accent (Auto-extracted)',
+      '深色基准': 'Dark Base',
+      '浅色基准': 'Light Base',
+      '保存并立即应用': 'Save & Apply Now',
+      '导入主题 JSON': 'Import Theme JSON',
+      '粘贴 Antigravity 主题 .json / .jsonc 内容…': 'Paste Antigravity theme .json / .jsonc here…',
+      '导入并立即应用': 'Import & Apply',
+      '推荐壁纸 & 主题资源': 'Wallpaper & Theme Resources',
+      '极简二次元 / 16:9 宽屏壁纸灵感': 'Minimalist anime & 16:9 wallpaper ideas',
+      '高清桌面壁纸库': 'High-res desktop wallpapers',
+      'AgyThemes 社区站': 'AgyThemes Community',
+      'Antigravity 主题预览与 JSON 下载': 'Theme previews & JSON downloads',
+      'Antigravity 官方文档': 'Antigravity Official Docs',
+      '主题 Schema 字段参考': 'Theme schema reference',
+      '✨ 立即应用（首页+聊天）': '✨ Apply (Home + Chat)',
+      '🏠 仅设为首页壁纸': '🏠 Set Home Only',
+      '💬 仅设为聊天页壁纸': '💬 Set Chat Only',
+      '🌙 使用暗调壁纸图': '🌙 Use Dark Wallpaper',
+      '☀️ 使用亮调壁纸图': '☀️ Use Light Wallpaper',
+      '⭐ 收藏主题': '⭐ Add to Favorites',
+      '★ 取消收藏': '★ Remove Favorite',
+      '✏️ 重命名': '✏️ Rename',
+      '🗑️ 删除主题': '🗑️ Delete Theme',
+      '⬇️ 下载并立即应用': '⬇️ Download & Apply',
+      '❤️ 点赞主题': '❤️ Like Theme',
+      '💔 取消点赞': '💔 Unlike Theme',
+      '🔗 复制壁纸链接': '🔗 Copy Image URL',
+      '⚠️ 举报 / 申请下架': '⚠️ Report / Takedown',
+      '确认操作': 'Confirm',
+      '取消': 'Cancel',
+      '确定': 'OK',
+      '举报原因': 'Reason',
+      '版权侵权（请作者联系下架）': 'Copyright Infringement (DMCA)',
+      '违规 / 不适内容': 'Inappropriate Content',
+      '低质 / 重复上传': 'Low Quality / Duplicate',
+      '其他原因': 'Other',
+      '您的联系邮箱（选填，用于反馈结果）': 'Contact Email (Optional)',
+      '补充说明（选填）': 'Additional Details (Optional)',
+      '可附原作链接或说明…': 'Original source URL or note…',
+      '提交举报': 'Submit Report',
+      '✏️ 重命名主题': '✏️ Rename Theme',
+      '输入新的主题名称': 'Enter new theme name',
+      '已就绪 ✓': 'Ready ✓',
+      '已保存 ✓': 'Saved ✓',
+      '已重命名 ✓': 'Renamed ✓',
+      '已点赞 ❤️': 'Liked ❤️',
+      '已取消点赞': 'Unliked',
+      '已复制壁纸链接 ✓': 'Copied image URL ✓',
+      '社区排序已保存 ✓': 'Community order saved ✓',
+      '社区源地址已保存 ✓': 'Community source saved ✓',
+      '已创建并立即生效 ✓': 'Created & applied ✓',
+      '已导入并立即生效 ✓': 'Imported & applied ✓',
+      '正在检查更新…': 'Checking for updates…',
+    };
+
+    let _i18nLock = false;
+    function applyI18n(root = document.body) {
+      if (_i18nLock || !root) return;
+      _i18nLock = true;
+      try {
+        document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
+        langBtn.textContent = uiLang === 'en' ? '中' : 'EN';
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let n;
+        while ((n = walker.nextNode())) {
+          const p = n.parentElement;
+          if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
+          const raw = n.nodeValue;
+          const trimmed = raw.trim();
+          if (!trimmed) continue;
+          if (!n._zh && ZH_EN[trimmed]) n._zh = trimmed;
+          if (n._zh) {
+            const target = uiLang === 'en' ? ZH_EN[n._zh] : n._zh;
+            if (trimmed !== target) n.nodeValue = raw.replace(trimmed, target);
+          }
+        }
+        root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+          const ph = el.getAttribute('placeholder') || '';
+          if (!el.dataset.zhPh && ZH_EN[ph]) el.dataset.zhPh = ph;
+          if (el.dataset.zhPh) el.setAttribute('placeholder', uiLang === 'en' ? ZH_EN[el.dataset.zhPh] : el.dataset.zhPh);
+        });
+        root.querySelectorAll('option').forEach(opt => {
+          const txt = opt.textContent.trim();
+          if (!opt.dataset.zhTxt && ZH_EN[txt]) opt.dataset.zhTxt = txt;
+          if (opt.dataset.zhTxt) opt.textContent = uiLang === 'en' ? ZH_EN[opt.dataset.zhTxt] : opt.dataset.zhTxt;
+        });
+      } finally {
+        _i18nLock = false;
+      }
+    }
+
+    langBtn.addEventListener('click', () => {
+      uiLang = uiLang === 'en' ? 'zh' : 'en';
+      localStorage.setItem('ts_lang', uiLang);
+      applyI18n();
+    });
+
+    new MutationObserver(() => { if (uiLang === 'en') applyI18n(); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
     loadCatalog();
     checkUpdate();
+    applyI18n();
   </script>
 </body>
 </html>

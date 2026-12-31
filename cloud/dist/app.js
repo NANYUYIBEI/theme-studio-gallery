@@ -361,3 +361,109 @@ async function loadGallery() {
 }
 
 loadGallery();
+
+
+// === Bilingual i18n (ZH / EN) ===
+(() => {
+  const langBtn = document.getElementById('langBtn');
+  if (!langBtn) return;
+  let uiLang = localStorage.getItem('ts_lang') || ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const ZH_EN = {
+    '📦 下载最新版插件': '📦 Download Plugin',
+    '＋ 投稿主题': '+ Submit Theme',
+    '为 Antigravity 打造的极简主题图库': 'Minimalist Theme Gallery for Antigravity',
+    '全部': 'All',
+    '二次元': 'Anime',
+    '风景': 'Scenery',
+    '宠物': 'Pets',
+    '赛博朋克': 'Cyberpunk',
+    '搜索主题名 / 作者…': 'Search themes / authors…',
+    '全部明暗': 'All Modes',
+    '仅深色': 'Dark Only',
+    '仅浅色': 'Light Only',
+    '最新发布': 'Newest',
+    '最多点赞': 'Most Liked',
+    '最多应用': 'Most Applied',
+    '正在加载社区主题…': 'Loading community themes…',
+    'GitHub 仓库': 'GitHub Repo',
+    '管理员审核后台': 'Admin Console',
+    '＋ 新建对话': '+ New Chat',
+    '自动化': 'Automations',
+    '插件': 'Plugins',
+    '帮我换一套更有呼吸感的主题吧': 'Give me a cleaner, more breathable theme',
+    '已为你应用当前主题预览，你可以拖动下方滑块实时查看不同透明度的效果。': 'Theme preview applied. Drag the slider below to test different wallpaper opacities.',
+    '随时提问，@ 可提及，/ 可执行操作': 'Ask anything, @ to mention, / for commands',
+    '首页效果 (0.45)': 'Home (0.45)',
+    '聊天页效果 (0.14)': 'Chat (0.14)',
+    '🚫 无粒子': '🚫 No Particles',
+    '🌸 花瓣飘落': '🌸 Sakura Petals',
+    '🌧️ 细雨雨丝': '🌧️ Soft Rain',
+    '✨ 暖金霞光': '✨ Warm Glow',
+    '🌠 星屑流星': '🌠 Starlight',
+    '❄️ 轻雪微雾': '❄️ Gentle Snow',
+    '透明度': 'Opacity',
+    '📋 复制 Antigravity 主题 JSON': '📋 Copy Theme JSON',
+    '⬇️ 下载壁纸原图': '⬇️ Download Image',
+    '⚠️ 举报 / 申请下架': '⚠️ Report / Takedown',
+    '投稿主题到社区图库': 'Submit Theme to Gallery',
+    '点击或拖入主壁纸（深色/默认，PNG / JPG / 动态 WebP ≤ 4MB）': 'Click or drop main wallpaper (Dark/Default, PNG/JPG/WebP ≤ 4MB)',
+    '浅色配套壁纸（可选，传两张即深/浅双图组合）': 'Light companion wallpaper (Optional, Dual Pack)',
+    '🎞️ GIF 转动态 WebP ↗': '🎞️ GIF → Animated WebP ↗',
+    '🎬 MP4 转动态 WebP ↗': '🎬 MP4 → Animated WebP ↗',
+    '主题名称': 'Theme Name',
+    '例如：三笠 · 山茶花': 'e.g. Midnight Sakura',
+    '作者昵称': 'Author',
+    '你的昵称': 'Your name',
+    '分类': 'Category',
+    '推荐模式': 'Recommended Mode',
+    '深色（Dark）': 'Dark',
+    '浅色（Light）': 'Light',
+    '主题主色（自动提取）': 'Accent Color (Auto)',
+    '我确认上传的素材不含违法/违规内容，仅供个人桌面美化与学习交流，版权责任由上传者自负。': 'I confirm this upload is lawful and for personal desktop customization; uploader bears copyright responsibility.',
+    '提交审核并发布': 'Submit & Publish',
+  };
+
+  let lock = false;
+  function apply() {
+    if (lock) return;
+    lock = true;
+    try {
+      document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
+      langBtn.textContent = uiLang === 'en' ? '中' : 'EN';
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        const p = n.parentElement;
+        if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
+        const raw = n.nodeValue;
+        const trimmed = raw.trim();
+        if (!trimmed) continue;
+        if (!n._zh && ZH_EN[trimmed]) n._zh = trimmed;
+        if (n._zh) {
+          const t = uiLang === 'en' ? ZH_EN[n._zh] : n._zh;
+          if (trimmed !== t) n.nodeValue = raw.replace(trimmed, t);
+        }
+      }
+      document.querySelectorAll('input[placeholder]').forEach(el => {
+        const ph = el.getAttribute('placeholder') || '';
+        if (!el.dataset.zhPh && ZH_EN[ph]) el.dataset.zhPh = ph;
+        if (el.dataset.zhPh) el.setAttribute('placeholder', uiLang === 'en' ? ZH_EN[el.dataset.zhPh] : el.dataset.zhPh);
+      });
+      document.querySelectorAll('option').forEach(opt => {
+        const txt = opt.textContent.trim();
+        if (!opt.dataset.zhTxt && ZH_EN[txt]) opt.dataset.zhTxt = txt;
+        if (opt.dataset.zhTxt) opt.textContent = uiLang === 'en' ? ZH_EN[opt.dataset.zhTxt] : opt.dataset.zhTxt;
+      });
+    } finally {
+      lock = false;
+    }
+  }
+
+  langBtn.addEventListener('click', () => {
+    uiLang = uiLang === 'en' ? 'zh' : 'en';
+    localStorage.setItem('ts_lang', uiLang);
+    apply();
+  });
+  new MutationObserver(() => { if (uiLang === 'en') apply(); }).observe(document.body, { childList: true, subtree: true });
+  apply();
+})();

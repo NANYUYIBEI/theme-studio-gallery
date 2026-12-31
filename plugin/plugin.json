@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "theme-studio",
   "displayName": "Theme Studio",
-  "version": "2.3.2",
+  "version": "2.4.0",
   "description": "All-in-one theme & wallpaper studio: live opacity & glass tuner, animated SVG effects, dark/light presets, community gallery, and OTA updates.",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
