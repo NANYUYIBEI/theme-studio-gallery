@@ -151,9 +151,10 @@ export default {
     if (path === '/api/gallery' && request.method === 'GET') {
       const category = (url.searchParams.get('category') || '').trim();
       const q = (url.searchParams.get('q') || '').trim();
+      const sort = (url.searchParams.get('sort') || 'newest').trim();
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 60)));
 
-      let sql = `SELECT id, label, author, category, mode, primary_color, background_color, downloads, created_at
+      let sql = `SELECT id, label, author, category, mode, primary_color, background_color, light_r2_key, downloads, likes, created_at
                  FROM themes WHERE status = 'approved'`;
       const binds = [];
       if (category && category !== '全部') {
@@ -165,7 +166,9 @@ export default {
         const like = `%${q}%`;
         binds.push(like, like, like);
       }
-      sql += ` ORDER BY created_at DESC LIMIT ?`;
+      if (sort === 'likes') sql += ` ORDER BY likes DESC, downloads DESC, created_at DESC LIMIT ?`;
+      else if (sort === 'popular') sql += ` ORDER BY downloads DESC, likes DESC, created_at DESC LIMIT ?`;
+      else sql += ` ORDER BY created_at DESC LIMIT ?`;
       binds.push(limit);
 
       const { results } = await env.DB.prepare(sql).bind(...binds).all();
@@ -174,12 +177,14 @@ export default {
         label: r.label,
         author: r.author,
         category: r.category,
-        mode: r.mode,
+        mode: r.light_r2_key ? 'both' : r.mode,
         primary: r.primary_color,
         background: r.background_color,
-        downloads: r.downloads,
+        downloads: r.downloads || 0,
+        likes: r.likes || 0,
         createdAt: r.created_at,
         imageUrl: `${url.origin}/api/img/${encodeURIComponent(r.id)}`,
+        ...(r.light_r2_key ? { lightImageUrl: `${url.origin}/api/img/${encodeURIComponent(r.id)}?variant=light` } : {}),
       }));
       return json({
         ok: true,
@@ -192,25 +197,28 @@ export default {
       });
     }
 
-    // 2. Proxy & edge-cache image from GitHub repo
+    // 2. Proxy & edge-cache image from GitHub repo (supports ?variant=light for paired themes)
     if (path.startsWith('/api/img/') && (request.method === 'GET' || request.method === 'HEAD')) {
       const id = decodeURIComponent(path.slice('/api/img/'.length));
-      const row = await env.DB.prepare(`SELECT r2_key, content_type, status FROM themes WHERE id = ?`).bind(id).first();
+      const variant = url.searchParams.get('variant') === 'light' ? 'light' : 'main';
+      const row = await env.DB.prepare(`SELECT r2_key, content_type, light_r2_key, light_content_type, status FROM themes WHERE id = ?`).bind(id).first();
       if (!row || row.status === 'taken_down' || row.status === 'rejected') {
         return new Response('Not found', { status: 404, headers: CORS_HEADERS });
       }
-      const upstream = await fetchGithubImage(env, row.r2_key);
+      const key = variant === 'light' && row.light_r2_key ? row.light_r2_key : row.r2_key;
+      const ct = variant === 'light' && row.light_content_type ? row.light_content_type : row.content_type;
+      const upstream = await fetchGithubImage(env, key);
       if (!upstream.ok) return new Response('Not found', { status: 404, headers: CORS_HEADERS });
       return new Response(upstream.body, {
         headers: {
-          'Content-Type': row.content_type || 'image/jpeg',
+          'Content-Type': ct || 'image/jpeg',
           'Cache-Control': 'public, max-age=86400',
           ...CORS_HEADERS,
         },
       });
     }
 
-    // 3. Upload user theme -> commit image to GitHub repo + record metadata in D1
+    // 3. Upload user theme (supports optional lightDataUrl for paired Dark + Light upload!)
     if (path === '/api/upload' && request.method === 'POST') {
       try {
         const body = await request.json();
@@ -222,27 +230,38 @@ export default {
 
         const author = String(body.author || 'Anonymous').trim().slice(0, 32) || 'Anonymous';
         const category = String(body.category || '二次元').trim().slice(0, 20) || '二次元';
-        const mode = body.mode === 'light' ? 'light' : 'dark';
         const primary = cleanHex(body.primary, '#A98BFF');
-        const background = cleanHex(body.background, mode === 'light' ? '#F7F5F9' : '#141318');
 
-        const { mime, ext, base64 } = parseDataUrl(body.dataUrl);
+        const mainImg = parseDataUrl(body.dataUrl);
         const id = uid('th');
-        const ghPath = `themes/${id}${ext}`;
-        await githubPutFile(env, ghPath, base64, `feat(theme): add ${label} (${id})`);
+        const ghPath = `themes/${id}${mainImg.ext}`;
+        await githubPutFile(env, ghPath, mainImg.base64, `feat(theme): add ${label} (${id})`);
+
+        let lightGhPath = '';
+        let lightMime = '';
+        let mode = body.mode === 'light' ? 'light' : 'dark';
+        if (body.lightDataUrl) {
+          const lightImg = parseDataUrl(body.lightDataUrl);
+          lightGhPath = `themes/${id}-light${lightImg.ext}`;
+          lightMime = lightImg.mime;
+          await githubPutFile(env, lightGhPath, lightImg.base64, `feat(theme): add light variant for ${label} (${id})`);
+          mode = 'both';
+        }
+        const background = cleanHex(body.background, mode === 'light' ? '#F7F5F9' : '#141318');
 
         const status = String(env.REQUIRE_MODERATION || 'true') === 'true' ? 'pending' : 'approved';
         await env.DB.prepare(
-          `INSERT INTO themes (id, label, author, category, mode, primary_color, background_color, r2_key, content_type, status, agreed_terms, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+          `INSERT INTO themes (id, label, author, category, mode, primary_color, background_color, r2_key, content_type, light_r2_key, light_content_type, status, agreed_terms, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
         )
-          .bind(id, label, author, category, mode, primary, background, ghPath, mime, status, Date.now())
+          .bind(id, label, author, category, mode, primary, background, ghPath, mainImg.mime, lightGhPath, lightMime, status, Date.now())
           .run();
 
         return json({
           ok: true,
           id,
           status,
+          paired: Boolean(lightGhPath),
           message: status === 'pending' ? '上传成功，审核通过后将展示在社区图库！' : '上传成功，已发布到社区图库！',
         });
       } catch (err) {
@@ -250,11 +269,23 @@ export default {
       }
     }
 
-    // 4. Download counter
+    // 4. Download & Like counters
     if (path.startsWith('/api/download/') && request.method === 'POST') {
       const id = decodeURIComponent(path.slice('/api/download/'.length));
       await env.DB.prepare(`UPDATE themes SET downloads = downloads + 1 WHERE id = ?`).bind(id).run();
       return json({ ok: true });
+    }
+
+    if (path.startsWith('/api/like/') && request.method === 'POST') {
+      const id = decodeURIComponent(path.slice('/api/like/'.length));
+      let delta = 1;
+      try {
+        const b = await request.json();
+        if (b?.delta === -1) delta = -1;
+      } catch {}
+      await env.DB.prepare(`UPDATE themes SET likes = MAX(0, likes + ?) WHERE id = ?`).bind(delta, id).run();
+      const row = await env.DB.prepare(`SELECT likes FROM themes WHERE id = ?`).bind(id).first();
+      return json({ ok: true, id, likes: row?.likes ?? 0 });
     }
 
     // 5. DMCA / Copyright takedown report
@@ -312,11 +343,14 @@ export default {
         return json({ ok: false, error: '无效操作' }, 400);
       }
       const nextStatus = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'taken_down';
-      const row = await env.DB.prepare(`SELECT r2_key FROM themes WHERE id = ?`).bind(id).first();
-      if (row?.r2_key && (action === 'reject' || action === 'takedown')) {
-        try {
-          await githubDeleteFile(env, row.r2_key, `chore(moderation): remove ${id} (${action})`);
-        } catch {}
+      const row = await env.DB.prepare(`SELECT r2_key, light_r2_key FROM themes WHERE id = ?`).bind(id).first();
+      if (row && (action === 'reject' || action === 'takedown')) {
+        if (row.r2_key) {
+          try { await githubDeleteFile(env, row.r2_key, `chore(moderation): remove ${id} (${action})`); } catch {}
+        }
+        if (row.light_r2_key) {
+          try { await githubDeleteFile(env, row.light_r2_key, `chore(moderation): remove ${id} light (${action})`); } catch {}
+        }
       }
       await env.DB.prepare(`UPDATE themes SET status = ? WHERE id = ?`).bind(nextStatus, id).run();
       if (action === 'takedown') {

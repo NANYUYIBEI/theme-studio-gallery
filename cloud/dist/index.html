@@ -44,6 +44,7 @@
         </select>
         <select id="sortFilter">
           <option value="newest">最新发布</option>
+          <option value="likes">最多点赞</option>
           <option value="popular">最多应用</option>
         </select>
       </div>
@@ -118,6 +119,7 @@
       </div>
 
       <div class="detail-actions">
+        <button id="likeDetailBtn" class="btn ghost">🤍 点赞 (0)</button>
         <button id="copyJsonBtn" class="btn primary">📋 复制 Antigravity 主题 JSON</button>
         <a id="downloadImgBtn" class="btn ghost" download>⬇️ 下载壁纸原图</a>
         <button id="reportBtn" class="btn danger-ghost">⚠️ 举报 / 申请下架</button>
@@ -138,8 +140,12 @@
       </div>
       <div id="upDrop" class="dropzone">
         <img id="upPreview" hidden alt="Preview" />
-        <div id="upDropText">点击或拖入 16:9 壁纸（PNG / JPG / 动态 WebP ≤ 4MB）</div>
+        <div id="upDropText">点击或拖入主壁纸（深色/默认，PNG / JPG / 动态 WebP ≤ 4MB）</div>
         <input id="upFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+      </div>
+      <div class="color-pick-row" style="margin-bottom:10px;justify-content:space-between;">
+        <span>浅色配套壁纸（可选，传两张即深/浅双图组合）</span>
+        <input id="upLightFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="font-size:11px;max-width:190px;" />
       </div>
       <div style="display:flex;gap:8px;margin-bottom:10px;font-size:12px;">
         <a class="btn ghost" style="flex:1;padding:6px 10px;font-size:12px;" href="https://ezgif.com/gif-to-webp" target="_blank" rel="noopener noreferrer">🎞️ GIF 转动态 WebP ↗</a>

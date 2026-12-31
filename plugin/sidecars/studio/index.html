@@ -433,7 +433,7 @@
 </head>
 <body>
   <div class="header">
-    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.2.1</button></div>
+    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.3.0</button></div>
     <div class="header-actions">
       <button id="updateBtn" class="pill-btn active" style="display:none;" title="一键在线更新插件（保留你的自定义主题与收藏）">⬆️ 更新</button>
       <button id="focusBtn" class="pill-btn" title="专注模式：一键压淡壁纸，写代码更清晰">🎯 专注</button>
@@ -607,6 +607,11 @@
       </div>
       <div class="toolbar">
         <input id="cloudSearchInput" type="text" placeholder="搜索社区主题 / 作者…" />
+        <select id="cloudSortSelect" style="width:94px;flex-shrink:0;padding:5px 6px;font-size:11px;">
+          <option value="newest">最新发布</option>
+          <option value="likes">最多点赞</option>
+          <option value="popular">最多应用</option>
+        </select>
       </div>
       <div class="cat-pills" id="cloudCatPills">
         <button class="cat-pill active" data-cat="全部">全部</button>
@@ -624,8 +629,12 @@
     <div class="card">
       <div class="card-title">投稿分享到社区（需先连接社区源）</div>
       <div class="field">
-        <label>壁纸图片（PNG / JPG / WebP ≤ 4MB）</label>
+        <label>主壁纸（深色/默认，PNG / JPG / 动态 WebP ≤ 4MB）</label>
         <input id="cloudFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="font-size:11px;color:var(--muted);" />
+      </div>
+      <div class="field">
+        <label>浅色配套壁纸（可选，上传两张即深/浅双图组合包）</label>
+        <input id="cloudLightFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="font-size:11px;color:var(--muted);" />
       </div>
       <div class="field">
         <label>主题名称 & 作者昵称</label>
@@ -749,9 +758,22 @@
   <!-- CLOUD CONTEXT MENU -->
   <div id="cloudCtxMenu" class="ctx-menu">
     <button class="ctx-item" data-cact="install">⬇️ 下载并立即应用</button>
+    <button class="ctx-item" data-cact="like" id="cloudCtxLikeBtn">❤️ 点赞主题</button>
     <button class="ctx-item" data-cact="copy-url">🔗 复制壁纸链接</button>
     <div class="ctx-sep"></div>
     <button class="ctx-item danger" data-cact="report">⚠️ 举报 / 申请下架</button>
+  </div>
+
+  <!-- IN-PAGE CONFIRM MODAL (replaces blocked window.confirm) -->
+  <div id="confirmModal" class="mini-modal">
+    <div class="mini-modal-box">
+      <div class="mini-modal-title" id="confirmModalTitle">确认操作</div>
+      <div id="confirmModalBody" style="font-size:11.5px;color:var(--muted);line-height:1.55;"></div>
+      <div class="mini-modal-actions">
+        <button id="confirmCancelBtn" class="pill-btn">取消</button>
+        <button id="confirmOkBtn" class="pill-btn active">确定</button>
+      </div>
+    </div>
   </div>
 
   <!-- IN-PAGE REPORT MODAL (works in sandboxed iframes without window.prompt) -->
@@ -985,11 +1007,33 @@
       }
     }
 
+    // In-page Confirm Modal (zero reliance on blocked window.confirm)
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmModalTitle = document.getElementById('confirmModalTitle');
+    const confirmModalBody = document.getElementById('confirmModalBody');
+    let confirmResolver = null;
+    function askConfirm(title, bodyText) {
+      return new Promise((resolve) => {
+        confirmResolver = resolve;
+        confirmModalTitle.textContent = title;
+        confirmModalBody.textContent = bodyText;
+        confirmModal.classList.add('open');
+      });
+    }
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+      confirmModal.classList.remove('open');
+      if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
+    });
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      confirmModal.classList.remove('open');
+      if (confirmResolver) { confirmResolver(true); confirmResolver = null; }
+    });
+
     async function deleteItem(item) {
       const tip = item.source === 'preset'
-        ? `移除默认主题「${item.label}」？（可随时点击下方恢复）`
-        : `删除自定义主题「${item.label}」？`;
-      if (!confirm(tip)) return;
+        ? `移除默认主题「${item.label}」？（可随时点击底部「恢复已删默认主题」找回）`
+        : `确定永久删除自定义主题「${item.label}」？`;
+      if (!(await askConfirm('删除主题', tip))) return;
       const res = await fetch('/api/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1449,16 +1493,19 @@
     const saveCloudUrlBtn = document.getElementById('saveCloudUrlBtn');
     const cloudRefreshBtn = document.getElementById('cloudRefreshBtn');
     const cloudSearchInput = document.getElementById('cloudSearchInput');
+    const cloudSortSelect = document.getElementById('cloudSortSelect');
     const cloudGrid = document.getElementById('cloudGrid');
     const cloudEmpty = document.getElementById('cloudEmpty');
     const cloudDisclaimer = document.getElementById('cloudDisclaimer');
     const cloudCtxMenu = document.getElementById('cloudCtxMenu');
+    const cloudCtxLikeBtn = document.getElementById('cloudCtxLikeBtn');
     const reportModal = document.getElementById('reportModal');
     const reportModalTitle = document.getElementById('reportModalTitle');
     const reportReason = document.getElementById('reportReason');
     const reportContact = document.getElementById('reportContact');
     const reportDetail = document.getElementById('reportDetail');
     const cloudFileInput = document.getElementById('cloudFileInput');
+    const cloudLightFileInput = document.getElementById('cloudLightFileInput');
     const cloudLabel = document.getElementById('cloudLabel');
     const cloudAuthor = document.getElementById('cloudAuthor');
     const cloudCat = document.getElementById('cloudCat');
@@ -1469,11 +1516,48 @@
     let cloudItems = [];
     let cloudActiveCat = '全部';
     let cloudSearchQuery = '';
+    let cloudSort = 'newest';
     let cloudCtxItem = null;
     let cloudDragId = null;
     let reportTarget = null;
     let cloudUploadDataUrl = '';
+    let cloudUploadLightDataUrl = '';
     let cloudUploadFileName = '';
+
+    function getLikedCloudSet() {
+      try { return new Set(JSON.parse(localStorage.getItem('ts_cloud_liked') || '[]')); } catch { return new Set(); }
+    }
+    function saveLikedCloudSet(s) {
+      try { localStorage.setItem('ts_cloud_liked', JSON.stringify([...s])); } catch {}
+    }
+
+    async function toggleCloudLike(item) {
+      const base = (catalog.state?.cloudUrl || cloudUrlInput.value || '').trim().replace(/\/+$/, '');
+      if (!base) return;
+      const set = getLikedCloudSet();
+      const liked = set.has(item.id);
+      const delta = liked ? -1 : 1;
+      if (liked) set.delete(item.id); else set.add(item.id);
+      saveLikedCloudSet(set);
+      item.likes = Math.max(0, (item.likes || 0) + delta);
+      renderCloudGrid();
+      try {
+        const r = await fetch(`${base}/api/like/${encodeURIComponent(item.id)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ delta }),
+        });
+        const d = await r.json();
+        if (d.ok) { item.likes = d.likes; renderCloudGrid(); setStatus(liked ? '已取消点赞' : '已点赞 ❤️', 'saved'); }
+      } catch {}
+    }
+
+    cloudLightFileInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) { cloudUploadLightDataUrl = ''; return; }
+      const r = new FileReader();
+      r.onload = () => { cloudUploadLightDataUrl = r.result; };
+      r.readAsDataURL(f);
+    });
 
     toggleCloudCfgBtn.addEventListener('click', () => {
       cloudCfgRow.style.display = cloudCfgRow.style.display === 'none' ? 'flex' : 'none';
@@ -1551,9 +1635,12 @@
       const order = getCloudOrder();
       const orderIdx = new Map(order.map((id, i) => [id, i]));
       const sorted = [...cloudItems].sort((a, b) => {
+        if (cloudSort === 'likes') return (b.likes || 0) - (a.likes || 0) || (b.downloads || 0) - (a.downloads || 0);
+        if (cloudSort === 'popular') return (b.downloads || 0) - (a.downloads || 0) || (b.likes || 0) - (a.likes || 0);
         const ia = orderIdx.has(a.id) ? orderIdx.get(a.id) : 999999;
         const ib = orderIdx.has(b.id) ? orderIdx.get(b.id) : 999999;
-        return ia - ib;
+        if (ia !== ib) return ia - ib;
+        return (b.createdAt || 0) - (a.createdAt || 0);
       });
       const q = cloudSearchQuery.trim().toLowerCase();
       const filtered = sorted.filter(item => {
@@ -1570,8 +1657,10 @@
       cloudEmpty.style.display = 'none';
 
       const ownedLabels = new Set((catalog.items || []).map(x => x.label));
+      const likedSet = getLikedCloudSet();
       for (const item of filtered) {
         const owned = ownedLabels.has(item.label);
+        const isLiked = likedSet.has(item.id);
         const card = document.createElement('div');
         card.className = 'wall-card';
         card.style.background = item.background || '#16151B';
@@ -1581,13 +1670,14 @@
           ${owned ? '<span class="owned-badge">已拥有</span>' : ''}
           <div class="wall-meta">
             <span>${item.label}</span>
-            <span class="wall-tag">${item.author || '匿名'}</span>
+            <span class="wall-tag">${isLiked ? '♥' : '♡'}${item.likes || 0}</span>
           </div>
         `;
         card.addEventListener('click', () => installCloudItem(item));
         card.addEventListener('contextmenu', (e) => {
           e.preventDefault();
           cloudCtxItem = item;
+          cloudCtxLikeBtn.textContent = getLikedCloudSet().has(item.id) ? '💔 取消点赞' : '❤️ 点赞主题';
           ctxMenu.style.display = 'none';
           cloudCtxMenu.style.display = 'block';
           const x = Math.min(e.clientX, window.innerWidth - (cloudCtxMenu.offsetWidth || 180) - 8);
@@ -1637,11 +1727,14 @@
         if (!cloudCtxItem) return;
         const act = btn.dataset.cact;
         if (act === 'install') installCloudItem(cloudCtxItem);
+        else if (act === 'like') toggleCloudLike(cloudCtxItem);
         else if (act === 'copy-url') {
           try { await navigator.clipboard.writeText(cloudCtxItem.imageUrl); setStatus('已复制壁纸链接 ✓', 'saved'); } catch {}
         } else if (act === 'report') openReportModal(cloudCtxItem);
       });
     });
+
+    cloudSortSelect.addEventListener('change', () => { cloudSort = cloudSortSelect.value; renderCloudGrid(); });
 
     document.querySelectorAll('#cloudCatPills .cat-pill').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1713,11 +1806,13 @@
             agreedTerms: true,
             fileName: cloudUploadFileName,
             dataUrl: cloudUploadDataUrl,
+            ...(cloudUploadLightDataUrl ? { lightDataUrl: cloudUploadLightDataUrl } : {}),
           }),
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || '上传失败');
-        cloudLabel.value = ''; cloudFileInput.value = ''; cloudUploadDataUrl = ''; cloudAgree.checked = false;
+        cloudLabel.value = ''; cloudFileInput.value = ''; cloudLightFileInput.value = '';
+        cloudUploadDataUrl = ''; cloudUploadLightDataUrl = ''; cloudAgree.checked = false;
         setStatus(data.message || '投稿成功 ✓', 'saved');
         loadCloudGallery();
       } catch (e) {
@@ -1759,7 +1854,7 @@
     verTag.addEventListener('click', () => checkUpdate(true));
 
     updateBtn.addEventListener('click', async () => {
-      if (!confirm(`发现新版本，是否一键在线更新？（你的个人主题、收藏和配置会完整保留）`)) return;
+      if (!(await askConfirm('在线更新 Theme Studio', '发现新版本，是否一键在线更新？（你的个人主题、收藏和配置会完整保留）'))) return;
       updateBtn.disabled = true;
       setStatus('正在从 GitHub 拉取最新版…');
       try {

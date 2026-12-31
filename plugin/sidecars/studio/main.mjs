@@ -758,7 +758,10 @@ function activateItem(source, id, preferImgVariant = 'auto', surface = 'all', re
   const srcMode = String(raw.mode || 'dark').toLowerCase() === 'light' ? 'light' : 'dark';
 
   const makeVariant = (targetSlotMode, refSlot) => {
-    const baseSrc = raw.wallpapers?.home?.src || raw.wallpapers?.chat?.src || '';
+    const baseSrc =
+      targetSlotMode === 'light' && raw.lightWallpaper
+        ? raw.lightWallpaper
+        : (raw.wallpapers?.home?.src || raw.wallpapers?.chat?.src || '');
     const wallpapers = baseSrc
       ? {
           home: { src: baseSrc, rendering: 'auto', opacity: refSlot.wallpapers?.home?.opacity ?? 0.45 },
@@ -1232,6 +1235,25 @@ app.api('/api/cloud-install', async (rawData) => {
     writeFileSync(join(ASSETS_DIR, assetName), buf);
     const assetRel = `assets/${assetName}`;
 
+    // Download optional paired light wallpaper if provided
+    let lightAssetRel = '';
+    const lightUrl = String(body.lightImageUrl || '').trim();
+    if (/^https?:\/\/.+/.test(lightUrl)) {
+      try {
+        const lResp = await fetch(lightUrl);
+        if (lResp.ok) {
+          const lCt = (lResp.headers.get('content-type') || 'image/jpeg').split(';')[0].trim().toLowerCase();
+          const lExt = EXT_BY_MIME[lCt] || '.jpg';
+          const lBuf = Buffer.from(await lResp.arrayBuffer());
+          if (lBuf.length <= (lExt === '.svg' ? MAX_SVG_BYTES : MAX_RASTER_BYTES)) {
+            const lName = `${slugify(label)}-light-${Date.now().toString(36).slice(-5)}${lExt}`;
+            writeFileSync(join(ASSETS_DIR, lName), lBuf);
+            lightAssetRel = `assets/${lName}`;
+          }
+        }
+      } catch {}
+    }
+
     const id = uniqueLibraryId(`${label}-${mode}`);
     const pal = buildPalette(mode, body.primary, body.background);
     const curDark = readSlot('dark');
@@ -1239,9 +1261,10 @@ app.api('/api/cloud-install', async (rawData) => {
       id,
       label,
       category,
-      mode,
+      mode: lightAssetRel ? 'both' : mode,
       seeds: pal.seeds,
       syntax: pal.syntax,
+      ...(lightAssetRel ? { lightWallpaper: lightAssetRel } : {}),
       wallpapers: {
         home: { src: assetRel, rendering: 'auto', opacity: curDark.wallpapers?.home?.opacity ?? 0.45 },
         chat: { src: assetRel, rendering: 'auto', opacity: curDark.wallpapers?.chat?.opacity ?? 0.12 },

@@ -9,7 +9,10 @@ CREATE TABLE IF NOT EXISTS themes (
   background_color TEXT NOT NULL DEFAULT '#141318',
   r2_key TEXT NOT NULL,
   content_type TEXT NOT NULL DEFAULT 'image/jpeg',
+  light_r2_key TEXT NOT NULL DEFAULT '',
+  light_content_type TEXT NOT NULL DEFAULT '',
   downloads INTEGER NOT NULL DEFAULT 0,
+  likes INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'pending',
   agreed_terms INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL

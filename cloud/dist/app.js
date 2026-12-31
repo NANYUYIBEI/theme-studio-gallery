@@ -16,6 +16,7 @@ const pvOpacityVal = document.getElementById('pvOpacityVal');
 const pvHomeBtn = document.getElementById('pvHomeBtn');
 const pvChatBtn = document.getElementById('pvChatBtn');
 const copyJsonBtn = document.getElementById('copyJsonBtn');
+const likeDetailBtn = document.getElementById('likeDetailBtn');
 const downloadImgBtn = document.getElementById('downloadImgBtn');
 const reportBtn = document.getElementById('reportBtn');
 
@@ -23,6 +24,7 @@ const uploadModal = document.getElementById('uploadModal');
 const openUploadBtn = document.getElementById('openUploadBtn');
 const upDrop = document.getElementById('upDrop');
 const upFile = document.getElementById('upFile');
+const upLightFile = document.getElementById('upLightFile');
 const upPreview = document.getElementById('upPreview');
 const upDropText = document.getElementById('upDropText');
 const upLabel = document.getElementById('upLabel');
@@ -39,7 +41,45 @@ let allItems = [];
 let activeCat = '全部';
 let currentItem = null;
 let uploadDataUrl = '';
+let uploadLightDataUrl = '';
 let uploadFileName = '';
+
+function getLikedSet() {
+  try { return new Set(JSON.parse(localStorage.getItem('ts_liked_ids') || '[]')); } catch { return new Set(); }
+}
+function saveLikedSet(set) {
+  try { localStorage.setItem('ts_liked_ids', JSON.stringify([...set])); } catch {}
+}
+
+async function toggleLike(item) {
+  const liked = getLikedSet();
+  const isLiked = liked.has(item.id);
+  const delta = isLiked ? -1 : 1;
+  if (isLiked) liked.delete(item.id);
+  else liked.add(item.id);
+  saveLikedSet(liked);
+  item.likes = Math.max(0, (item.likes || 0) + delta);
+  renderGrid();
+  if (currentItem && currentItem.id === item.id) syncDetailLikeBtn();
+  try {
+    const r = await fetch(`/api/like/${encodeURIComponent(item.id)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ delta }),
+    });
+    const d = await r.json();
+    if (d.ok) {
+      item.likes = d.likes;
+      renderGrid();
+      if (currentItem && currentItem.id === item.id) syncDetailLikeBtn();
+    }
+  } catch {}
+}
+
+function syncDetailLikeBtn() {
+  if (!currentItem) return;
+  const liked = getLikedSet().has(currentItem.id);
+  likeDetailBtn.textContent = `${liked ? '❤️ 已赞' : '🤍 点赞'} (${currentItem.likes || 0})`;
+}
 
 function renderGrid() {
   const q = searchInput.value.trim().toLowerCase();
@@ -53,8 +93,10 @@ function renderGrid() {
     return true;
   });
 
-  if (sort === 'popular') {
-    list = [...list].sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
+  if (sort === 'likes') {
+    list = [...list].sort((a, b) => (b.likes || 0) - (a.likes || 0) || (b.downloads || 0) - (a.downloads || 0));
+  } else if (sort === 'popular') {
+    list = [...list].sort((a, b) => (b.downloads || 0) - (a.downloads || 0) || (b.likes || 0) - (a.likes || 0));
   } else {
     list = [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   }
@@ -64,23 +106,30 @@ function renderGrid() {
     return;
   }
 
+  const likedSet = getLikedSet();
   galleryGrid.innerHTML = '';
   for (const item of list) {
+    const isLiked = likedSet.has(item.id);
+    const modeLabel = item.mode === 'both' ? '深/浅双图' : (item.mode === 'light' ? '浅色' : '深色');
     const card = document.createElement('article');
     card.className = 'card';
     card.innerHTML = `
       <div class="card-thumb">
         <img src="${item.imageUrl}" alt="${item.label}" loading="lazy" />
-        <span class="card-tag">${item.category} · ${item.mode === 'light' ? '浅色' : '深色'}</span>
+        <span class="card-tag">${item.category} · ${modeLabel}</span>
       </div>
       <div class="card-body">
         <div>
           <div class="card-title">${item.label}</div>
           <div class="card-sub">${item.author || 'Anonymous'} · ${item.downloads || 0} 次应用</div>
         </div>
-        <span class="swatch" style="background:${item.primary || '#A98BFF'}" title="主色 ${item.primary}"></span>
+        <button class="pill like-btn" style="padding:3px 9px;font-size:11.5px;">${isLiked ? '❤️' : '🤍'} ${item.likes || 0}</button>
       </div>
     `;
+    card.querySelector('.like-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleLike(item);
+    });
     card.addEventListener('click', () => openDetail(item));
     galleryGrid.appendChild(card);
   }
@@ -121,8 +170,11 @@ function openDetail(item) {
   pvChatBtn.classList.remove('active');
   downloadImgBtn.href = item.imageUrl;
   downloadImgBtn.download = `${item.id}.jpg`;
+  syncDetailLikeBtn();
   detailModal.hidden = false;
 }
+
+likeDetailBtn.addEventListener('click', () => { if (currentItem) toggleLike(currentItem); });
 
 function setPreviewOpacity(val) {
   const n = Number(val);
@@ -211,6 +263,13 @@ upDrop.addEventListener('click', () => upFile.click());
 upDrop.addEventListener('dragover', (e) => { e.preventDefault(); });
 upDrop.addEventListener('drop', (e) => { e.preventDefault(); handleUploadFile(e.dataTransfer.files[0]); });
 upFile.addEventListener('change', (e) => handleUploadFile(e.target.files[0]));
+upLightFile.addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (!f) { uploadLightDataUrl = ''; return; }
+  const r = new FileReader();
+  r.onload = () => { uploadLightDataUrl = r.result; };
+  r.readAsDataURL(f);
+});
 
 function handleUploadFile(file) {
   if (!file) return;
@@ -271,12 +330,13 @@ upSubmitBtn.addEventListener('click', async () => {
         agreedTerms: true,
         fileName: uploadFileName,
         dataUrl: uploadDataUrl,
+        ...(uploadLightDataUrl ? { lightDataUrl: uploadLightDataUrl } : {}),
       }),
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || '上传失败');
     upMsg.textContent = data.message || '上传成功！';
-    uploadDataUrl = ''; upFile.value = ''; upPreview.hidden = true;
+    uploadDataUrl = ''; uploadLightDataUrl = ''; upFile.value = ''; upLightFile.value = ''; upPreview.hidden = true;
     upDropText.textContent = '点击或拖入 16:9 壁纸图片（PNG / JPG / WebP ≤ 4MB）';
     upLabel.value = ''; upAgree.checked = false;
     loadGallery();
