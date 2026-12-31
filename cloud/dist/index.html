@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theme Studio Gallery — Antigravity 社区主题图库</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Theme Studio</span>
+        <span class="brand-sub">Gallery</span>
+      </div>
+      <div class="nav-actions">
+        <a class="btn ghost" href="https://github.com/NANYUYIBEI/theme-studio-gallery/releases/latest" target="_blank" rel="noopener noreferrer">📦 下载插件 v2.1</a>
+        <button id="openUploadBtn" class="btn primary">＋ 投稿主题</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>为 Antigravity 打造的极简主题图库</h1>
+      <p>在线预览壁纸与毛玻璃效果，一键复制主题 JSON 或在 <b>Theme Studio</b> 插件的「🌐 社区图库」中直接一键应用。</p>
+    </section>
+
+    <section class="filters">
+      <div class="pills" id="catPills">
+        <button class="pill active" data-cat="全部">全部</button>
+        <button class="pill" data-cat="二次元">二次元</button>
+        <button class="pill" data-cat="风景">风景</button>
+        <button class="pill" data-cat="宠物">宠物</button>
+        <button class="pill" data-cat="赛博朋克">赛博朋克</button>
+      </div>
+      <div class="filter-right">
+        <input id="searchInput" type="search" placeholder="搜索主题名 / 作者…" />
+        <select id="modeFilter">
+          <option value="all">全部明暗</option>
+          <option value="dark">仅深色</option>
+          <option value="light">仅浅色</option>
+        </select>
+        <select id="sortFilter">
+          <option value="newest">最新发布</option>
+          <option value="popular">最多应用</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="galleryGrid" class="grid">
+      <div class="loading">正在加载社区主题…</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p id="disclaimerText">免责声明：本站所有壁纸与主题均由用户自行上传分享，仅供个人桌面美化与学习交流，版权归原作者所有。如发现任何侵权或违规内容，请点击主题详情中的「举报 / 申请下架」或发邮件至 <a href="mailto:wenjie4530@gmail.com">wenjie4530@gmail.com</a>，核实后将第一时间下架并删除。</p>
+      <div class="footer-links">
+        <a href="https://github.com/NANYUYIBEI/theme-studio-gallery" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <span>·</span>
+        <a href="/admin">管理员审核后台</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- DETAIL & LIVE PREVIEW MODAL -->
+  <div id="detailModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="detailModal"></div>
+    <div class="modal-card detail-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="dTitle">主题名</h2>
+          <div class="detail-meta" id="dMeta"></div>
+        </div>
+        <button class="icon-close" data-close="detailModal">✕</button>
+      </div>
+
+      <!-- Simulated Antigravity Workspace Preview (like dreamskin.cc) -->
+      <div class="mock-shell" id="mockShell">
+        <img id="mockBg" class="mock-bg" alt="Preview" />
+        <div class="mock-sidebar" id="mockSidebar">
+          <div class="mock-dots"><i></i><i></i><i></i></div>
+          <div class="mock-nav-item active">＋ 新建对话</div>
+          <div class="mock-nav-item">自动化</div>
+          <div class="mock-nav-item">插件</div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-msg user" id="mockUserMsg">帮我换一套更有呼吸感的主题吧</div>
+          <div class="mock-msg ai">
+            <b>Antigravity</b>
+            <p>已为你应用当前主题预览，你可以拖动下方滑块实时查看不同透明度的效果。</p>
+          </div>
+          <div class="mock-composer" id="mockComposer">随时提问，@ 可提及，/ 可执行操作</div>
+        </div>
+      </div>
+
+      <div class="preview-controls">
+        <div class="preview-tabs">
+          <button class="pill active" data-surface="home" id="pvHomeBtn">首页效果 (0.45)</button>
+          <button class="pill" data-surface="chat" id="pvChatBtn">聊天页效果 (0.14)</button>
+        </div>
+        <label class="op-slider">
+          <span>预览透明度</span>
+          <input id="pvOpacity" type="range" min="0.05" max="1" step="0.01" value="0.45" />
+          <code id="pvOpacityVal">0.45</code>
+        </label>
+      </div>
+
+      <div class="detail-actions">
+        <button id="copyJsonBtn" class="btn primary">📋 复制 Antigravity 主题 JSON</button>
+        <a id="downloadImgBtn" class="btn ghost" download>⬇️ 下载壁纸原图</a>
+        <button id="reportBtn" class="btn danger-ghost">⚠️ 举报 / 申请下架</button>
+      </div>
+      <div class="install-hint">
+        💡 已安装 <b>Theme Studio</b> 插件？直接在插件的 <b>「🌐 社区图库」</b> 中点击本卡片即可<b>一键下载并实时应用</b>，无需手动导入。
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD MODAL -->
+  <div id="uploadModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="uploadModal"></div>
+    <div class="modal-card upload-card">
+      <div class="modal-head">
+        <h2>投稿主题到社区图库</h2>
+        <button class="icon-close" data-close="uploadModal">✕</button>
+      </div>
+      <div id="upDrop" class="dropzone">
+        <img id="upPreview" hidden alt="Preview" />
+        <div id="upDropText">点击或拖入 16:9 壁纸图片（PNG / JPG / WebP ≤ 4MB）</div>
+        <input id="upFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+      </div>
+      <div class="form-grid">
+        <label>主题名称<input id="upLabel" type="text" placeholder="例如：三笠 · 山茶花" /></label>
+        <label>作者昵称<input id="upAuthor" type="text" placeholder="你的昵称" /></label>
+        <label>分类
+          <select id="upCat">
+            <option value="二次元">二次元</option>
+            <option value="风景">风景</option>
+            <option value="宠物">宠物</option>
+            <option value="赛博朋克">赛博朋克</option>
+          </select>
+        </label>
+        <label>推荐模式
+          <select id="upMode">
+            <option value="dark">深色（Dark）</option>
+            <option value="light">浅色（Light）</option>
+          </select>
+        </label>
+      </div>
+      <div class="color-pick-row">
+        <span>主题主色（自动提取）</span>
+        <input id="upPrimary" type="color" value="#A98BFF" />
+        <code id="upPrimaryHex">#A98BFF</code>
+      </div>
+      <label class="agree-check">
+        <input id="upAgree" type="checkbox" />
+        <span>我确认上传的素材不含违法/违规内容，仅供个人桌面美化与学习交流，版权责任由上传者自负。</span>
+      </label>
+      <div id="upMsg" class="form-msg"></div>
+      <button id="upSubmitBtn" class="btn primary full">提交审核并发布</button>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

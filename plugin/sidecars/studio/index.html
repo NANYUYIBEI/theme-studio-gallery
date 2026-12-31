@@ -408,7 +408,7 @@
 </head>
 <body>
   <div class="header">
-    <div class="title"><span class="dot"></span>Theme Studio <span id="verTag" style="font-size:10px;font-weight:500;color:var(--muted);">v2.1.0</span></div>
+    <div class="title"><span class="dot"></span>Theme Studio <button id="verTag" class="pill-btn" style="font-size:10px;padding:1px 6px;color:var(--muted);" title="点击手动检查更新">v2.1.0</button></div>
     <div class="header-actions">
       <button id="updateBtn" class="pill-btn active" style="display:none;" title="一键在线更新插件（保留你的自定义主题与收藏）">⬆️ 更新</button>
       <button id="focusBtn" class="pill-btn" title="专注模式：一键压淡壁纸，写代码更清晰">🎯 专注</button>
@@ -1445,7 +1445,8 @@
     window.addEventListener('pagehide', () => pingPanel(false));
     window.addEventListener('beforeunload', () => pingPanel(false));
 
-    async function checkUpdate() {
+    async function checkUpdate(manual = false) {
+      if (manual) setStatus('正在检查更新…');
       try {
         const res = await fetch('/api/check-update');
         const data = await res.json();
@@ -1453,9 +1454,16 @@
         if (data.ok && data.hasUpdate) {
           updateBtn.textContent = `⬆️ v${data.latestVersion}`;
           updateBtn.style.display = 'inline-block';
+          if (manual) setStatus(`发现新版本 v${data.latestVersion}，点击顶部按钮即可更新`, 'saved');
+        } else if (manual) {
+          setStatus(data.ok ? `已是最新版本 v${data.currentVersion} ✓` : (data.error || '检查更新失败'), data.ok ? 'saved' : 'err');
         }
-      } catch {}
+      } catch {
+        if (manual) setStatus('检查更新失败（请检查网络）', 'err');
+      }
     }
+
+    verTag.addEventListener('click', () => checkUpdate(true));
 
     updateBtn.addEventListener('click', async () => {
       if (!confirm(`发现新版本，是否一键在线更新？（你的个人主题、收藏和配置会完整保留）`)) return;

@@ -1,0 +1,15 @@
+name = "theme-studio-cloud"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "theme-studio-db"
+database_id = "d34fb89c-a133-4c44-b481-5fc41941aba9"
+
+[vars]
+CONTACT_EMAIL = "wenjie4530@gmail.com"
+REQUIRE_MODERATION = "true"
+GITHUB_OWNER = "NANYUYIBEI"
+GITHUB_REPO = "theme-studio-gallery"
+GITHUB_BRANCH = "main"
