@@ -6,7 +6,7 @@ All-in-one Antigravity 主题换肤插件 + 在线社区图库仓库。
 - **插件源码目录**：[plugin/](./plugin)
 - **社区上传壁纸目录**：[themes/](./themes)
 
-## 一键安装方法
+## Antigravity 一键安装方法
 把下面的指令发给 Antigravity 即可自动安装：
 > 请从 https://github.com/NANYUYIBEI/theme-studio-gallery 下载 `plugin/` 目录，安装到 `~/.gemini/config/plugins/theme-studio`（Windows 为 `%USERPROFILE%\.gemini\config\plugins\theme-studio`），然后重启 Antigravity 并在「设置 → 外观 → 预设」选择一次 `Theme Studio`。
 
